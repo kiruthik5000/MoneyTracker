@@ -33,8 +33,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-          cache-dependency-path: Frontend/pnpm-lock.yaml
 
       - name: Setup Java
         uses: actions/setup-java@v4

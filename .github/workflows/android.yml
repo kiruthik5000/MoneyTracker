@@ -66,3 +66,9 @@ jobs:
           path: Frontend/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Debug layout
+        working-directory: .
+        run: |
+          pwd
+          ls -la
+          git ls-files | grep -i -E "lock|package.json"

@@ -64,7 +64,7 @@ export function AnalyticsGroupPage() {
     [groupTransactions]
   );
 
-  const groupName = groupInfo?.name || groupTransactions[0]?.expenseGroupName || 'Expense Group';
+  const groupName = groupTransactions[0]?.expenseGroupName || 'Expense Group';
   const groupColor = groupInfo?.colour || '#71717A';
 
   if (loading) {

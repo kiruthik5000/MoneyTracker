@@ -13,7 +13,6 @@ interface LedgerContextValue {
   people: PersonResponse[];
   expenseGroups: ExpenseGroupResponse[];
   expenseTypes: ExpenseTypeResponse[];
-  refsLoading: boolean;
   refreshVersion: number;
   notifyDataChanged: () => void;
   refreshRefs: () => Promise<void>;
@@ -34,7 +33,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [people, setPeople] = useState<PersonResponse[]>([]);
   const [expenseGroups, setExpenseGroups] = useState<ExpenseGroupResponse[]>([]);
   const [expenseTypes, setExpenseTypes] = useState<ExpenseTypeResponse[]>([]);
-  const [refsLoading, setRefsLoading] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -45,7 +43,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
 
   const refreshRefs = useCallback(async () => {
     if (!token) return;
-    setRefsLoading(true);
     try {
       const [ppl, groups, types] = await Promise.all([
         peopleApi.list(),
@@ -57,8 +54,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       setExpenseTypes(types);
     } catch {
       // Individual pages show detailed errors if needed
-    } finally {
-      setRefsLoading(false);
     }
   }, [token]);
 
@@ -102,7 +97,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
         people,
         expenseGroups,
         expenseTypes,
-        refsLoading,
         refreshVersion,
         notifyDataChanged,
         refreshRefs,

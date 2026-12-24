@@ -10,7 +10,6 @@ interface AuthContextValue {
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => void;
-  refreshUser: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<UserResponse | null>>;
 }
 
@@ -100,7 +99,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
-        refreshUser,
         setUser,
       }}
     >

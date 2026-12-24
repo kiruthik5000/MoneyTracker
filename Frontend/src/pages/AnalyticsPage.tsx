@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { creditsApi, transactionsApi } from '../api/endpoints';
@@ -16,12 +18,27 @@ import {
   toLocalDateKey,
 } from '../utils/format';
 import { LoadingScreen } from '../components/LoadingScreen';
-import { LedgerDoodle } from '../components/LedgerDoodle';
+import { LedgerInput } from '../components/LedgerFields';
 import type { CreditResponse, TransactionResponse } from '../types/api';
 
 type RangePreset = '7d' | '30d' | '90d' | 'all' | 'custom';
 type TagSortField = 'tagName' | 'count' | 'share' | 'total';
 type SortDir = 'asc' | 'desc';
+
+const reportingWindows: { value: RangePreset; label: string }[] = [
+  { value: '7d', label: '7D' },
+  { value: '30d', label: '30D' },
+  { value: '90d', label: '90D' },
+  { value: 'all', label: 'All' },
+  { value: 'custom', label: 'Custom' },
+];
+
+const tagColumns: { field: TagSortField; label: string; className: string }[] = [
+  { field: 'tagName', label: 'Tag', className: 'pl-3 pr-2' },
+  { field: 'count', label: 'Txns', className: 'px-2 text-right' },
+  { field: 'share', label: 'Share', className: 'px-2 text-right' },
+  { field: 'total', label: 'Total', className: 'pl-2 pr-3 text-right' },
+];
 
 interface DailyBucket {
   dateKey: string;
@@ -31,7 +48,6 @@ interface DailyBucket {
 }
 
 export function AnalyticsPage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { expenseGroups, refreshVersion } = useLedger();
 
@@ -83,8 +99,9 @@ export function AnalyticsPage() {
     fetchAnalyticsData();
   }, [fetchAnalyticsData, refreshVersion]);
 
-  const selectPreset = (next: Exclude<RangePreset, 'custom'>) => {
+  const selectPreset = (next: RangePreset) => {
     setPreset(next);
+    if (next === 'custom') return;
     if (next === 'all') {
       setFromDate('');
       setToDate('');
@@ -313,45 +330,36 @@ export function AnalyticsPage() {
     }
   };
 
-  const renderSortIcon = (field: TagSortField) => {
-    if (tagSortField !== field) {
-      return <ArrowUpDown className="w-3 h-3 text-[#71717A]/60" />;
-    }
-    return tagSortDir === 'asc' ? (
-      <ArrowUp className="w-3 h-3 text-[#18181B]" />
-    ) : (
-      <ArrowDown className="w-3 h-3 text-[#18181B]" />
-    );
-  };
-
   if (loading) {
-    return <LoadingScreen fullScreen={false} currency={currency} message="Loading analytics..." />;
+    return <LoadingScreen fullScreen={false} message="Loading analytics..." />;
   }
 
   const labelStep = dailySeries.length > 36 ? 7 : dailySeries.length > 14 ? 4 : dailySeries.length > 8 ? 2 : 1;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 overflow-x-clip [overflow-clip-margin:4px]">
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-center justify-between gap-3"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink"
         >
           <span>{error}</span>
-          <button
+          <GlassButton
             type="button"
+            size="sm"
+            material="tinted"
             onClick={fetchAnalyticsData}
-            className="px-3 py-1 rounded-full bg-white border border-[#FECACA] text-[#B91C1C] font-medium"
+            className="shrink-0 border border-border bg-white text-ink"
           >
             Retry
-          </button>
+          </GlassButton>
         </div>
       )}
 
       {/* Top Controls */}
       <section
         aria-label="Analytics Controls"
-        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-[#E4E4E7] rounded-3xl px-5 py-3.5 animate-fade-in-up"
+        className="flex min-w-0 flex-col gap-3 rounded-3xl border border-border bg-white px-3 py-3.5 sm:px-5 animate-fade-in-up"
       >
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
@@ -362,61 +370,45 @@ export function AnalyticsPage() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Quick Presets */}
-          <div className="inline-flex items-center p-1 rounded-full bg-[#FAFAFA] border border-[#E4E4E7]">
-            {(
-              [
-                { key: '7d', label: '7D' },
-                { key: '30d', label: '30D' },
-                { key: '90d', label: '90D' },
-                { key: 'all', label: 'All Time' },
-              ] as const
-            ).map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => selectPreset(p.key)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
-                  preset === p.key
-                    ? 'bg-[#18181B] text-white'
-                    : 'text-[#71717A] hover:text-[#18181B]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+          <div className="min-w-0 max-w-full overflow-x-auto">
+            <GlassTabs
+              aria-label="Reporting Window"
+              size="sm"
+              value={preset}
+              onValueChange={selectPreset}
+              options={reportingWindows}
+              className="tabular-nums"
+            />
           </div>
 
-          {/* Custom From - To */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <label htmlFor="an-from" className="text-[11px] font-medium text-[#71717A]">
-              From
-            </label>
-            <input
-              id="an-from"
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setPreset('custom');
-              }}
-              className="h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B]"
-            />
-            <span className="text-xs text-[#71717A]">–</span>
-            <label htmlFor="an-to" className="text-[11px] font-medium text-[#71717A]">
-              To
-            </label>
-            <input
-              id="an-to"
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPreset('custom');
-              }}
-              className="h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B]"
-            />
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 sm:w-80">
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="an-from" className="text-xs font-medium text-muted">From</label>
+              <LedgerInput
+                id="an-from"
+                type="date"
+                value={fromDate}
+                onValueChange={(value) => {
+                  setFromDate(value);
+                  setPreset('custom');
+                }}
+                className="w-full min-w-0 tabular-nums"
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="an-to" className="text-xs font-medium text-muted">To</label>
+              <LedgerInput
+                id="an-to"
+                type="date"
+                value={toDate}
+                onValueChange={(value) => {
+                  setToDate(value);
+                  setPreset('custom');
+                }}
+                className="w-full min-w-0 tabular-nums"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -424,33 +416,33 @@ export function AnalyticsPage() {
       {/* Row 1: 4 Compact KPI Stat Cards */}
       <section
         aria-label="Analytics KPIs"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in-up"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-fade-in-up"
         style={{ animationDelay: '60ms' }}
       >
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-5 flex flex-col justify-between gap-2">
+        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-xs font-medium text-[#71717A]">Total Income</span>
-          <span className="text-xl sm:text-2xl font-semibold tabular-nums text-[#15803D]">
+          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#15803D]">
             {formatAmount(kpis.totalIncome, currency)}
           </span>
         </div>
 
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-5 flex flex-col justify-between gap-2">
+        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-xs font-medium text-[#71717A]">Total Expense</span>
-          <span className="text-xl sm:text-2xl font-semibold tabular-nums text-[#B91C1C]">
+          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#B91C1C]">
             {formatAmount(kpis.totalExpense, currency)}
           </span>
         </div>
 
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-5 flex flex-col justify-between gap-2">
+        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-xs font-medium text-[#71717A]">Savings Rate</span>
-          <span className="text-xl sm:text-2xl font-semibold tabular-nums text-[#18181B]">
+          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#18181B]">
             {kpis.savingsRate.toFixed(1)}%
           </span>
         </div>
 
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-5 flex flex-col justify-between gap-2">
+        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-xs font-medium text-[#71717A]">Avg. Daily Spend</span>
-          <span className="text-xl sm:text-2xl font-semibold tabular-nums text-[#18181B]">
+          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#18181B]">
             {formatAmount(kpis.avgDailySpend, currency)}
           </span>
         </div>
@@ -460,7 +452,7 @@ export function AnalyticsPage() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Daily Cashflow Bar Chart */}
         <div
-          className="lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl p-6 flex flex-col animate-fade-in-up"
+          className="min-w-0 lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
           style={{ animationDelay: '120ms' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
@@ -484,13 +476,12 @@ export function AnalyticsPage() {
 
           {dailySeries.length === 0 ? (
             <div className="flex-1 py-10 flex flex-col items-center justify-center text-center">
-              <LedgerDoodle currency={currency} className="w-16 h-16 mb-2" />
               <p className="text-xs text-[#71717A]">No cashflow activity in this date range.</p>
             </div>
           ) : (
             <div className="relative flex-1 flex flex-col justify-end">
               {/* Hover Tooltip */}
-              <div className="h-7 mb-2 flex items-center justify-between text-xs tabular-nums">
+              <div className="min-h-7 mb-2 flex items-center justify-between text-xs tabular-nums">
                 {hoveredDay ? (
                   <div className="inline-flex flex-wrap items-center gap-3 px-3 py-1 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-[#18181B]">
                     <span className="font-medium">{formatFullDayHeader(hoveredDay.dateKey)}</span>
@@ -503,7 +494,7 @@ export function AnalyticsPage() {
                   </div>
                 ) : (
                   <span className="text-[11px] text-[#71717A]">
-                    Hover any day bar to inspect exact amounts
+                    Select a day to see its income and expenses
                   </span>
                 )}
               </div>
@@ -557,12 +548,14 @@ export function AnalyticsPage() {
                             onMouseEnter={() => setHoveredDay(day)}
                             onMouseLeave={() => setHoveredDay(null)}
                             onFocus={() => setHoveredDay(day)}
+                            onBlur={() => setHoveredDay(null)}
+                            onClick={() => setHoveredDay(day)}
                             tabIndex={0}
                             aria-label={`${day.label}: Income ${formatAmount(
                               day.income,
                               currency
                             )}, Expense ${formatAmount(day.expense, currency)}`}
-                            className={`relative flex-1 h-full flex items-end justify-center gap-[2px] px-0.5 rounded-t-lg transition-colors focus:outline-none ${
+                            className={`relative flex-1 h-full flex items-end justify-center gap-[2px] px-0.5 rounded-t-lg transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
                               isHovered ? 'bg-[#FAFAFA]' : ''
                             }`}
                           >
@@ -596,14 +589,11 @@ export function AnalyticsPage() {
 
         {/* Right: Spend by Expense Group */}
         <div
-          className="lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl p-6 flex flex-col animate-fade-in-up"
+          className="min-w-0 lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
           style={{ animationDelay: '160ms' }}
         >
           <div className="mb-5">
             <h2 className="text-sm font-semibold text-[#18181B]">Spend by Expense Group</h2>
-            <p className="text-xs text-[#71717A] mt-0.5">
-              Ranked highest to lowest spend · Click a group to view transactions
-            </p>
           </div>
 
           {groupBreakdown.length === 0 ? (
@@ -611,7 +601,7 @@ export function AnalyticsPage() {
               No expenses recorded in this date range.
             </div>
           ) : (
-            <div className="space-y-3">
+            <ul className="space-y-3">
               {groupBreakdown.map((item) => {
                 const params = new URLSearchParams();
                 if (fromDate) params.set('from', fromDate);
@@ -620,44 +610,43 @@ export function AnalyticsPage() {
                 const targetUrl = `/analytics/group/${item.id}${query ? `?${query}` : ''}`;
 
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(targetUrl)}
-                    className="w-full text-left space-y-1.5 rounded-2xl p-2 -mx-2 hover:bg-[#FAFAFA] transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-2 font-medium text-[#18181B] min-w-0">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate">{item.name}</span>
-                        <span className="text-[11px] text-[#71717A] font-normal shrink-0">
-                          ({item.transactions.length})
+                  <li key={item.id} className="min-w-0 space-y-1.5">
+                    <GlassButton
+                      asChild
+                      material="tinted"
+                      icon={<ChevronRight />}
+                      iconPosition="end"
+                      className="w-full min-w-0 border border-border bg-white text-ink"
+                    >
+                      <Link to={targetUrl}>
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex min-w-0 items-center gap-2">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.color }}
+                            />
+                            <span className="truncate">{item.name}</span>
+                            <span className="shrink-0 text-[11px] font-normal tabular-nums text-muted">
+                              ({item.transactions.length})
+                            </span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                            <span className="text-muted">{item.share.toFixed(1)}%</span>
+                            <span className="font-semibold">{formatAmount(item.total, currency)}</span>
+                          </span>
                         </span>
-                      </span>
-                      <div className="flex items-center gap-2.5 shrink-0 tabular-nums">
-                        <span className="text-[#71717A]">{item.share.toFixed(1)}%</span>
-                        <span className="font-semibold text-[#18181B] w-24 text-right">
-                          {formatAmount(item.total, currency)}
-                        </span>
-                        <ChevronRight className="w-3.5 h-3.5 text-[#71717A]" />
-                      </div>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#F4F4F5] overflow-hidden">
+                      </Link>
+                    </GlassButton>
+                    <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-zinc-100">
                       <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${Math.max(item.share, 2)}%`,
-                          backgroundColor: item.color,
-                        }}
+                        className="h-full rounded-full bg-expense transition-all duration-300"
+                        style={{ width: `${Math.max(item.share, 2)}%` }}
                       />
                     </div>
-                  </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </div>
       </section>
@@ -666,7 +655,7 @@ export function AnalyticsPage() {
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Left: Spend by Tag (Expense Types) */}
         <div
-          className="bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
+          className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
           style={{ animationDelay: '200ms' }}
         >
           <div className="px-6 py-4 border-b border-[#E4E4E7]">
@@ -684,42 +673,33 @@ export function AnalyticsPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
-                    <th className="py-2.5 px-5">
-                      <button
-                        type="button"
-                        onClick={() => toggleTagSort('tagName')}
-                        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#18181B]"
-                      >
-                        Tag {renderSortIcon('tagName')}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleTagSort('count')}
-                        className="inline-flex items-center justify-end gap-1 text-xs font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#18181B]"
-                      >
-                        Txns {renderSortIcon('count')}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleTagSort('share')}
-                        className="inline-flex items-center justify-end gap-1 text-xs font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#18181B]"
-                      >
-                        Share {renderSortIcon('share')}
-                      </button>
-                    </th>
-                    <th className="py-2.5 px-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleTagSort('total')}
-                        className="inline-flex items-center justify-end gap-1 text-xs font-semibold uppercase tracking-wider text-[#71717A] hover:text-[#18181B]"
-                      >
-                        Total {renderSortIcon('total')}
-                      </button>
-                    </th>
+                    {tagColumns.map(({ field, label, className }) => {
+                      const isSorted = tagSortField === field;
+                      const SortIcon = isSorted
+                        ? (tagSortDir === 'asc' ? ArrowUp : ArrowDown)
+                        : ArrowUpDown;
+
+                      return (
+                        <th
+                          key={field}
+                          scope="col"
+                          aria-sort={isSorted ? (tagSortDir === 'asc' ? 'ascending' : 'descending') : undefined}
+                          className={`py-2 ${className}`}
+                        >
+                          <GlassButton
+                            type="button"
+                            size="sm"
+                            material="tinted"
+                            icon={<SortIcon />}
+                            iconPosition="end"
+                            onClick={() => toggleTagSort(field)}
+                            className="border border-border bg-white px-2 text-xs font-semibold uppercase tracking-wider text-ink"
+                          >
+                            {label}
+                          </GlassButton>
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E4E4E7]">
@@ -749,7 +729,7 @@ export function AnalyticsPage() {
 
         {/* Right: Unsettled Credits by Person */}
         <div
-          className="bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
+          className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
           style={{ animationDelay: '240ms' }}
         >
           <div className="px-6 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
@@ -771,7 +751,7 @@ export function AnalyticsPage() {
                 return (
                   <li
                     key={item.personId}
-                    className="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-[#FAFAFA] transition-colors"
+                    className="px-3 py-3.5 sm:px-6 flex items-center justify-between gap-2 hover:bg-[#FAFAFA] transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-8 h-8 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] flex items-center justify-center text-[11px] font-semibold text-[#18181B] shrink-0">
@@ -787,7 +767,7 @@ export function AnalyticsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0">
+                    <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
                       <span
                         className={`text-[11px] font-semibold uppercase tracking-wider ${
                           balanced
@@ -800,7 +780,7 @@ export function AnalyticsPage() {
                         {balanced ? 'BALANCED' : owesYou ? 'OWES YOU' : 'YOU OWE'}
                       </span>
                       <span
-                        className={`text-sm font-semibold tabular-nums w-24 text-right ${
+                        className={`text-sm font-semibold tabular-nums text-right ${
                           balanced
                             ? 'text-[#71717A]'
                             : owesYou

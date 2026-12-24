@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { transactionsApi } from '../api/endpoints';
@@ -12,7 +13,6 @@ import type { TransactionResponse } from '../types/api';
 export function AnalyticsGroupPage() {
   const { groupId } = useParams<{ groupId: string }>();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { expenseGroups, refreshVersion } = useLedger();
 
@@ -68,24 +68,25 @@ export function AnalyticsGroupPage() {
   const groupColor = groupInfo?.colour || '#71717A';
 
   if (loading) {
-    return <LoadingScreen message="Loading group transactions..." />;
+    return <LoadingScreen fullScreen={false} message="Loading group transactions..." />;
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/analytics')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E4E4E7] bg-white text-xs font-medium text-[#18181B] hover:bg-[#FAFAFA] active:scale-[0.98] transition-all cursor-pointer"
+        <div className="flex flex-wrap items-center gap-3">
+          <GlassButton
+            asChild
+            material="tinted"
+            className="border border-border bg-white text-ink"
+            icon={<ArrowLeft />}
+            iconPosition="start"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Analytics
-          </button>
+            <Link to="/analytics">Back to Analytics</Link>
+          </GlassButton>
           <div className="flex items-center gap-2.5">
             <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
+              className="size-2 rounded-full shrink-0"
               style={{ backgroundColor: groupColor }}
             />
             <h1 className="text-lg font-semibold text-[#18181B]">{groupName}</h1>
@@ -104,7 +105,7 @@ export function AnalyticsGroupPage() {
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C]">
+        <div role="alert" className="rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink">
           {error}
         </div>
       )}

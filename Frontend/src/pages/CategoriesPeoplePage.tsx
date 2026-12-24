@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { Check, Folder, Pencil, Tag, Trash2, User, X } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { LedgerInput } from '@/components/LedgerFields';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { useLedger } from '../context/LedgerContext';
 import { expenseGroupsApi, expenseTypesApi, peopleApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
@@ -11,6 +15,35 @@ type DeleteTarget =
   | { kind: 'group'; id: number; label: string }
   | { kind: 'type'; id: number; label: string }
   | { kind: 'person'; id: number; label: string };
+
+function GroupColorSelect({ value, onValueChange }: {
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  const swatches = GROUP_COLOR_SWATCHES.some((swatch) => swatch.hex === value)
+    ? GROUP_COLOR_SWATCHES
+    : [...GROUP_COLOR_SWATCHES, { label: 'Custom', hex: value }];
+
+  return (
+    <GlassSelect
+      label="Group color"
+      className="w-full"
+      value={value}
+      onValueChange={(color) => {
+        if (color) onValueChange(color);
+      }}
+      options={swatches.map(({ hex, label }) => ({
+        value: hex,
+        label: (
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: hex }} />
+            {label}
+          </span>
+        ),
+      }))}
+    />
+  );
+}
 
 export function CategoriesPeoplePage() {
   const { expenseGroups, expenseTypes, people, refreshRefs, notifyDataChanged } = useLedger();
@@ -188,17 +221,17 @@ export function CategoriesPeoplePage() {
       {pageError && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C]"
+          className="rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink"
         >
           {pageError}
         </div>
       )}
 
       {/* 3-Column Management Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Panel 1: Expense Groups */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-6 flex flex-col gap-5"
+          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
           style={{ animationDelay: '40ms' }}
         >
           <div className="flex items-center justify-between">
@@ -213,39 +246,25 @@ export function CategoriesPeoplePage() {
 
           <form onSubmit={handleAddGroup} className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <input
-                type="text"
+              <LedgerInput
+                aria-label="Expense group name"
+                size="md"
                 value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
+                onValueChange={setGroupName}
                 placeholder="e.g., Food & Dining"
                 required
-                className="flex-1 min-w-0 h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#18181B] transition-colors"
+                className="w-auto min-w-0 flex-1"
               />
-              <button
+              <GlassButton
                 type="submit"
                 disabled={addingGroup || !groupName.trim()}
-                className="h-10 px-5 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150 shrink-0 disabled:opacity-50"
+                material="tinted"
+                className="shrink-0 bg-[#18181B] text-white"
               >
-                {addingGroup ? '...' : 'Add'}
-              </button>
+                {addingGroup ? 'Adding...' : 'Add'}
+              </GlassButton>
             </div>
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-[#71717A]">Color</span>
-              <div role="radiogroup" aria-label="Group color" className="flex items-center gap-2">
-                {GROUP_COLOR_SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch.hex}
-                    type="button"
-                    aria-label={swatch.label}
-                    onClick={() => setGroupColor(swatch.hex)}
-                    className={`w-5 h-5 rounded-full transition-transform hover:scale-110 ${
-                      groupColor === swatch.hex ? 'ring-2 ring-offset-2 ring-[#18181B]' : ''
-                    }`}
-                    style={{ backgroundColor: swatch.hex }}
-                  />
-                ))}
-              </div>
-            </div>
+            <GroupColorSelect value={groupColor} onValueChange={setGroupColor} />
           </form>
 
           {expenseGroups.length === 0 ? (
@@ -261,47 +280,35 @@ export function CategoriesPeoplePage() {
                 >
                   {editingGroupId === group.id ? (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
+                      <div className="flex items-center gap-2">
+                        <LedgerInput
+                          aria-label="Edit expense group name"
+                          size="sm"
                           value={editGroupName}
-                          onChange={(e) => setEditGroupName(e.target.value)}
-                          className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
+                          onValueChange={setEditGroupName}
+                          className="w-auto min-w-0 flex-1"
                         />
-                        <button
+                        <GlassButton
                           type="button"
                           disabled={savingEdit || !editGroupName.trim()}
                           onClick={() => handleSaveGroupEdit(group.id)}
                           aria-label="Save group"
-                          className="p-1.5 rounded-full bg-[#18181B] text-white disabled:opacity-50"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                          size="sm"
+                          material="tinted"
+                          className="w-8 !px-0 bg-[#18181B] text-white"
+                          icon={<Check />}
+                        />
+                        <GlassButton
                           type="button"
                           onClick={() => setEditingGroupId(null)}
                           aria-label="Cancel editing"
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B]"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                          size="sm"
+                          material="tinted"
+                          className="w-8 !px-0"
+                          icon={<X />}
+                        />
                       </div>
-                      <div className="flex items-center gap-1.5 pl-1">
-                        {GROUP_COLOR_SWATCHES.map((swatch) => (
-                          <button
-                            key={swatch.hex}
-                            type="button"
-                            aria-label={swatch.label}
-                            onClick={() => setEditGroupColor(swatch.hex)}
-                            className={`w-4 h-4 rounded-full ${
-                              editGroupColor === swatch.hex
-                                ? 'ring-2 ring-offset-1 ring-[#18181B]'
-                                : ''
-                            }`}
-                            style={{ backgroundColor: swatch.hex }}
-                          />
-                        ))}
-                      </div>
+                      <GroupColorSelect value={editGroupColor} onValueChange={setEditGroupColor} />
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
@@ -312,8 +319,8 @@ export function CategoriesPeoplePage() {
                         />
                         <span className="text-sm text-[#18181B] truncate">{group.groupName}</span>
                       </div>
-                      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
-                        <button
+                      <GlassButtonGroup aria-label={`Actions for ${group.groupName}`} size="sm" material="tinted" className="shrink-0">
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Edit ${group.groupName}`}
                           onClick={() => {
@@ -321,11 +328,11 @@ export function CategoriesPeoplePage() {
                             setEditGroupName(group.groupName);
                             setEditGroupColor(group.colour || GROUP_COLOR_SWATCHES[0].hex);
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B] hover:bg-[#F4F4F5] transition-colors"
+                          className="px-0"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                          <Pencil />
+                        </GlassButtonGroupItem>
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Delete ${group.groupName}`}
                           onClick={() => {
@@ -336,11 +343,11 @@ export function CategoriesPeoplePage() {
                               label: group.groupName,
                             });
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+                          className="px-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                          <Trash2 />
+                        </GlassButtonGroupItem>
+                      </GlassButtonGroup>
                     </div>
                   )}
                 </li>
@@ -351,7 +358,7 @@ export function CategoriesPeoplePage() {
 
         {/* Panel 2: Expense Types (Tags) */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-6 flex flex-col gap-5"
+          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
           style={{ animationDelay: '100ms' }}
         >
           <div className="flex items-center justify-between">
@@ -365,21 +372,23 @@ export function CategoriesPeoplePage() {
           </div>
 
           <form onSubmit={handleAddTag} className="flex items-center gap-2">
-            <input
-              type="text"
+            <LedgerInput
+              aria-label="Expense type name"
+              size="md"
               value={tagName}
-              onChange={(e) => setTagName(e.target.value)}
+              onValueChange={setTagName}
               placeholder="e.g., Groceries"
               required
-              className="flex-1 min-w-0 h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#18181B] transition-colors"
+              className="w-auto min-w-0 flex-1"
             />
-            <button
+            <GlassButton
               type="submit"
               disabled={addingTag || !tagName.trim()}
-              className="h-10 px-5 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150 shrink-0 disabled:opacity-50"
+              material="tinted"
+              className="shrink-0 bg-[#18181B] text-white"
             >
-              {addingTag ? '...' : 'Add'}
-            </button>
+              {addingTag ? 'Adding...' : 'Add'}
+            </GlassButton>
           </form>
 
           {expenseTypes.length === 0 ? (
@@ -394,49 +403,52 @@ export function CategoriesPeoplePage() {
                   className="group py-3 px-2 -mx-2 rounded-2xl hover:bg-[#FAFAFA] transition-colors"
                 >
                   {editingTypeId === type.id ? (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
+                    <div className="flex items-center gap-2">
+                      <LedgerInput
+                        aria-label="Edit expense type name"
+                        size="sm"
                         value={editTypeName}
-                        onChange={(e) => setEditTypeName(e.target.value)}
-                        className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
+                        onValueChange={setEditTypeName}
+                        className="w-auto min-w-0 flex-1"
                       />
-                      <button
+                      <GlassButton
                         type="button"
                         disabled={savingEdit || !editTypeName.trim()}
                         onClick={() => handleSaveTypeEdit(type.id)}
                         aria-label="Save type"
-                        className="p-1.5 rounded-full bg-[#18181B] text-white disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
+                        size="sm"
+                        material="tinted"
+                        className="w-8 !px-0 bg-[#18181B] text-white"
+                        icon={<Check />}
+                      />
+                      <GlassButton
                         type="button"
                         onClick={() => setEditingTypeId(null)}
                         aria-label="Cancel editing"
-                        className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B]"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                        size="sm"
+                        material="tinted"
+                        className="w-8 !px-0"
+                        icon={<X />}
+                      />
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
                       <span className="px-3 py-1 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-xs font-medium text-[#18181B] truncate">
                         {type.tagName}
                       </span>
-                      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
-                        <button
+                      <GlassButtonGroup aria-label={`Actions for ${type.tagName}`} size="sm" material="tinted" className="shrink-0">
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Edit ${type.tagName}`}
                           onClick={() => {
                             setEditingTypeId(type.id);
                             setEditTypeName(type.tagName);
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B] hover:bg-[#F4F4F5] transition-colors"
+                          className="px-0"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                          <Pencil />
+                        </GlassButtonGroupItem>
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Delete ${type.tagName}`}
                           onClick={() => {
@@ -447,11 +459,11 @@ export function CategoriesPeoplePage() {
                               label: type.tagName,
                             });
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+                          className="px-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                          <Trash2 />
+                        </GlassButtonGroupItem>
+                      </GlassButtonGroup>
                     </div>
                   )}
                 </li>
@@ -462,7 +474,7 @@ export function CategoriesPeoplePage() {
 
         {/* Panel 3: People */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-6 flex flex-col gap-5"
+          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
           style={{ animationDelay: '160ms' }}
         >
           <div className="flex items-center justify-between">
@@ -476,21 +488,23 @@ export function CategoriesPeoplePage() {
           </div>
 
           <form onSubmit={handleAddPerson} className="flex items-center gap-2">
-            <input
-              type="text"
+            <LedgerInput
+              aria-label="Contact name"
+              size="md"
               value={personName}
-              onChange={(e) => setPersonName(e.target.value)}
+              onValueChange={setPersonName}
               placeholder="e.g., Bob"
               required
-              className="flex-1 min-w-0 h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] placeholder:text-[#71717A] focus:outline-none focus:border-[#18181B] transition-colors"
+              className="w-auto min-w-0 flex-1"
             />
-            <button
+            <GlassButton
               type="submit"
               disabled={addingPerson || !personName.trim()}
-              className="h-10 px-5 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150 shrink-0 disabled:opacity-50"
+              material="tinted"
+              className="shrink-0 bg-[#18181B] text-white"
             >
-              {addingPerson ? '...' : 'Add'}
-            </button>
+              {addingPerson ? 'Adding...' : 'Add'}
+            </GlassButton>
           </form>
 
           {people.length === 0 ? (
@@ -505,30 +519,33 @@ export function CategoriesPeoplePage() {
                   className="group py-3 px-2 -mx-2 rounded-2xl hover:bg-[#FAFAFA] transition-colors"
                 >
                   {editingPersonId === person.id ? (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
+                    <div className="flex items-center gap-2">
+                      <LedgerInput
+                        aria-label="Edit contact name"
+                        size="sm"
                         value={editPersonName}
-                        onChange={(e) => setEditPersonName(e.target.value)}
-                        className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
+                        onValueChange={setEditPersonName}
+                        className="w-auto min-w-0 flex-1"
                       />
-                      <button
+                      <GlassButton
                         type="button"
                         disabled={savingEdit || !editPersonName.trim()}
                         onClick={() => handleSavePersonEdit(person.id)}
                         aria-label="Save contact"
-                        className="p-1.5 rounded-full bg-[#18181B] text-white disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
+                        size="sm"
+                        material="tinted"
+                        className="w-8 !px-0 bg-[#18181B] text-white"
+                        icon={<Check />}
+                      />
+                      <GlassButton
                         type="button"
                         onClick={() => setEditingPersonId(null)}
                         aria-label="Cancel editing"
-                        className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B]"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                        size="sm"
+                        material="tinted"
+                        className="w-8 !px-0"
+                        icon={<X />}
+                      />
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
@@ -538,19 +555,19 @@ export function CategoriesPeoplePage() {
                         </span>
                         <span className="text-sm text-[#18181B] truncate">{person.person}</span>
                       </div>
-                      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
-                        <button
+                      <GlassButtonGroup aria-label={`Actions for ${person.person}`} size="sm" material="tinted" className="shrink-0">
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Edit ${person.person}`}
                           onClick={() => {
                             setEditingPersonId(person.id);
                             setEditPersonName(person.person);
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B] hover:bg-[#F4F4F5] transition-colors"
+                          className="px-0"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                          <Pencil />
+                        </GlassButtonGroupItem>
+                        <GlassButtonGroupItem
                           type="button"
                           aria-label={`Delete ${person.person}`}
                           onClick={() => {
@@ -561,11 +578,11 @@ export function CategoriesPeoplePage() {
                               label: person.person,
                             });
                           }}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors"
+                          className="px-0"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                          <Trash2 />
+                        </GlassButtonGroupItem>
+                      </GlassButtonGroup>
                     </div>
                   )}
                 </li>
@@ -577,10 +594,10 @@ export function CategoriesPeoplePage() {
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
-        title="Confirm Delete"
+        title="Delete Record"
         message={
           deleteTarget
-            ? `Are you sure you want to delete "${deleteTarget.label}"?`
+            ? `Delete "${deleteTarget.label}" from your ledger?`
             : ''
         }
         isLoading={deleting}

@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Plus } from 'lucide-react';
-import { Modal } from './Modal';
+import { Plus } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import { LedgerInput, LedgerSelect, LedgerTextarea } from './LedgerFields';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { expenseGroupsApi, expenseTypesApi, transactionsApi } from '../api/endpoints';
@@ -38,8 +47,10 @@ export function TransactionModal() {
   const [transactionType, setTransactionType] = useState<TransactionType>('EXPENSE');
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
-  const [expenseGroupId, setExpenseGroupId] = useState<string>('');
-  const [expenseTypeId, setExpenseTypeId] = useState<string>('');
+  const [selectedGroupId, setExpenseGroupId] = useState<string | null>(null);
+  const [selectedTypeId, setExpenseTypeId] = useState<string | null>(null);
+  const expenseGroupId = selectedGroupId ?? (expenseGroups[0] ? String(expenseGroups[0].id) : '');
+  const expenseTypeId = selectedTypeId ?? (expenseTypes[0] ? String(expenseTypes[0].id) : '');
   const [date, setDate] = useState(() => getLocalDateAndTime().date);
   const [time, setTime] = useState(() => getLocalDateAndTime().time);
   const [description, setDescription] = useState('');
@@ -79,14 +90,14 @@ export function TransactionModal() {
       setTransactionType('EXPENSE');
       setName('');
       setAmount('');
-      setExpenseGroupId(expenseGroups[0] ? String(expenseGroups[0].id) : '');
-      setExpenseTypeId(expenseTypes[0] ? String(expenseTypes[0].id) : '');
+      setExpenseGroupId(null);
+      setExpenseTypeId(null);
       const dt = getLocalDateAndTime();
       setDate(dt.date);
       setTime(dt.time);
       setDescription('');
     }
-  }, [txModalOpen, editingTransaction, expenseGroups, expenseTypes]);
+  }, [txModalOpen, editingTransaction]);
 
   const handleQuickAddGroup = async () => {
     const trimmed = newGroupName.trim();
@@ -129,6 +140,7 @@ export function TransactionModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || creatingGroup || creatingType) return;
     setError(null);
 
     const trimmedName = name.trim();
@@ -181,295 +193,231 @@ export function TransactionModal() {
     }
   };
 
+  const isBusy = submitting || creatingGroup || creatingType;
+  const groupLabel = transactionType === 'INCOME' ? 'Income Group' : 'Expense Group';
+  const typeLabel = transactionType === 'INCOME' ? 'Income Tag' : 'Expense Tag';
+
   return (
-    <Modal
-      isOpen={txModalOpen}
-      onClose={closeTransactionModal}
-      title={editingTransaction ? 'Edit Transaction' : 'Log Transaction'}
-      maxWidthClass="max-w-lg"
+    <GlassDialog
+      open={txModalOpen}
+      dismissible={!isBusy}
+      onOpenChange={(open) => {
+        if (!open) closeTransactionModal();
+      }}
     >
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {/* Segmented Type Toggle */}
-        <div>
-          <label className="block text-xs font-medium text-[#71717A] mb-1.5">
-            Transaction Type
-          </label>
-          <div
-            role="radiogroup"
-            aria-label="Transaction Type"
-            className="grid grid-cols-2 p-1 rounded-full bg-[#FAFAFA] border border-[#E4E4E7]"
-          >
-            <button
-              type="button"
-              onClick={() => setTransactionType('INCOME')}
-              className={`py-2 px-4 rounded-full text-xs font-semibold tracking-wider transition-all duration-150 active:scale-[0.98] ${
-                transactionType === 'INCOME'
-                  ? 'bg-white text-[#15803D] border border-[#E4E4E7]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
-              }`}
-            >
-              INCOME
-            </button>
-            <button
-              type="button"
-              onClick={() => setTransactionType('EXPENSE')}
-              className={`py-2 px-4 rounded-full text-xs font-semibold tracking-wider transition-all duration-150 active:scale-[0.98] ${
-                transactionType === 'EXPENSE'
-                  ? 'bg-white text-[#B91C1C] border border-[#E4E4E7]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
-              }`}
-            >
-              EXPENSE
-            </button>
-          </div>
-        </div>
-
-        {/* Name */}
-        <div>
-          <label htmlFor="tx-name" className="block text-xs font-medium text-[#18181B] mb-1.5">
-            Transaction Name <span className="text-[#B91C1C]">*</span>
-          </label>
-          <input
-            id="tx-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., Weekly Groceries or Monthly Salary"
-            required
-            className="w-full h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors"
-          />
-        </div>
-
-        {/* Amount */}
-        <div>
-          <label htmlFor="tx-amount" className="block text-xs font-medium text-[#18181B] mb-1.5">
-            Amount ({currency}) <span className="text-[#B91C1C]">*</span>
-          </label>
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-sm text-[#71717A] tabular-nums select-none pointer-events-none">
-              {symbol}
-            </span>
-            <input
-              id="tx-amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-              required
-              className="w-full h-10 pl-9 pr-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] tabular-nums placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors"
+      <GlassDialogContent>
+        <GlassDialogTitle>{editingTransaction ? 'Edit Transaction' : 'Log Transaction'}</GlassDialogTitle>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-col" noValidate>
+          <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1 pb-1">
+            <GlassTabs
+              aria-label="Transaction Type"
+              value={transactionType}
+              onValueChange={(value) => setTransactionType(value as TransactionType)}
+              options={[
+                { value: 'INCOME', label: 'Income' },
+                { value: 'EXPENSE', label: 'Expense' },
+              ]}
+              className="w-full"
             />
-          </div>
-        </div>
 
-        {/* Group & Type */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="tx-group" className="text-xs font-medium text-[#18181B]">
-                {transactionType === 'INCOME' ? 'Income Group' : 'Expense Group'}{' '}
-                <span className="text-[#B91C1C]">*</span>
+            <div>
+              <label htmlFor="tx-name" className="mb-1.5 block text-xs font-medium">
+                Transaction Name <span aria-hidden="true">*</span>
               </label>
-              <button
-                type="button"
-                onClick={() => setShowNewGroup((v) => !v)}
-                className="inline-flex items-center gap-0.5 text-xs font-medium text-[#71717A] hover:text-[#18181B] transition-colors"
-              >
-                <Plus className="w-3 h-3" />
-                {showNewGroup ? 'Cancel' : 'New Group'}
-              </button>
-            </div>
-            <div className="relative">
-              <select
-                id="tx-group"
-                value={expenseGroupId}
-                onChange={(e) => setExpenseGroupId(e.target.value)}
+              <LedgerInput
+                id="tx-name"
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="e.g., Weekly Groceries"
                 required
-                className="w-full h-10 pl-4 pr-9 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] appearance-none focus:outline-none focus:border-[#18181B] transition-colors cursor-pointer"
-              >
-                <option value="" disabled>
-                  {expenseGroups.length === 0 ? 'No groups yet' : 'Select group'}
-                </option>
-                {expenseGroups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.groupName}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#71717A] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
+                className="w-full"
+              />
             </div>
-            {showNewGroup && (
-              <div className="mt-2 p-3 rounded-2xl bg-[#FAFAFA] border border-[#E4E4E7] space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={newGroupName}
-                    onChange={(e) => setNewGroupName(e.target.value)}
-                    placeholder="Group name"
-                    className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
+
+            <div>
+              <label htmlFor="tx-amount" className="mb-1.5 block text-xs font-medium">
+                Amount ({currency}) <span aria-hidden="true">*</span>
+              </label>
+              <LedgerInput
+                id="tx-amount"
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                placeholder="0.00"
+                start={<span aria-hidden="true">{symbol}</span>}
+                required
+                className="w-full tabular-nums"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <div className="relative pt-2">
+                  <LedgerSelect
+                    label={<span className="text-xs">{groupLabel} <span aria-hidden="true">*</span></span>}
+                    value={expenseGroupId}
+                    onValueChange={setExpenseGroupId}
+                    options={expenseGroups.map(({ id, groupName }) => ({ value: String(id), label: groupName }))}
+                    placeholder={expenseGroups.length === 0 ? 'No groups yet' : 'Select group'}
+                    className="w-full"
                   />
-                  <button
+                  <GlassButton
                     type="button"
-                    onClick={handleQuickAddGroup}
-                    disabled={creatingGroup || !newGroupName.trim()}
-                    className="h-8 px-3 rounded-full bg-[#18181B] text-white text-xs font-medium disabled:opacity-50"
+                    size="sm"
+                    icon={showNewGroup ? undefined : <Plus />}
+                    aria-expanded={showNewGroup}
+                    disabled={isBusy}
+                    onClick={() => setShowNewGroup((value) => !value)}
+                    className="absolute! top-0 right-0"
                   >
-                    {creatingGroup ? '...' : 'Add'}
-                  </button>
+                    {showNewGroup ? 'Cancel' : 'New Group'}
+                  </GlassButton>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {GROUP_COLOR_SWATCHES.map((swatch) => (
-                    <button
-                      key={swatch.hex}
-                      type="button"
-                      aria-label={swatch.label}
-                      onClick={() => setNewGroupColor(swatch.hex)}
-                      className={`w-4 h-4 rounded-full transition-transform ${
-                        newGroupColor === swatch.hex ? 'ring-2 ring-offset-1 ring-[#18181B]' : ''
-                      }`}
-                      style={{ backgroundColor: swatch.hex }}
+
+                {showNewGroup && (
+                  <div className="mt-2 space-y-2 rounded-2xl border border-border bg-canvas p-3">
+                    <div className="flex items-center gap-2">
+                      <LedgerInput
+                        type="text"
+                        aria-label="New group name"
+                        value={newGroupName}
+                        onChange={(event) => setNewGroupName(event.target.value)}
+                        placeholder="Group name"
+                        className="min-w-0 flex-1"
+                      />
+                      <GlassButton
+                        type="button"
+                        onClick={handleQuickAddGroup}
+                        disabled={isBusy || !newGroupName.trim()}
+                        material="tinted"
+                        className="bg-ink text-white"
+                      >
+                        {creatingGroup ? 'Adding…' : 'Add'}
+                      </GlassButton>
+                    </div>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Group color">
+                      {GROUP_COLOR_SWATCHES.map((swatch) => (
+                        <GlassButton
+                          key={swatch.hex}
+                          type="button"
+                          size="sm"
+                          aria-label={swatch.label}
+                          aria-pressed={newGroupColor === swatch.hex}
+                          onClick={() => setNewGroupColor(swatch.hex)}
+                          className="w-8 px-0! aria-pressed:ring-1 aria-pressed:ring-ink"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: swatch.hex }}
+                          />
+                        </GlassButton>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <div className="relative pt-2">
+                  <LedgerSelect
+                    label={<span className="text-xs">{typeLabel} <span aria-hidden="true">*</span></span>}
+                    value={expenseTypeId}
+                    onValueChange={setExpenseTypeId}
+                    options={expenseTypes.map(({ id, tagName }) => ({ value: String(id), label: tagName }))}
+                    placeholder={expenseTypes.length === 0 ? 'No types yet' : 'Select type'}
+                    className="w-full"
+                  />
+                  <GlassButton
+                    type="button"
+                    size="sm"
+                    icon={showNewType ? undefined : <Plus />}
+                    aria-expanded={showNewType}
+                    disabled={isBusy}
+                    onClick={() => setShowNewType((value) => !value)}
+                    className="absolute! top-0 right-0"
+                  >
+                    {showNewType ? 'Cancel' : 'New Type'}
+                  </GlassButton>
+                </div>
+
+                {showNewType && (
+                  <div className="mt-2 flex items-center gap-2 rounded-2xl border border-border bg-canvas p-3">
+                    <LedgerInput
+                      type="text"
+                      aria-label="New type name"
+                      value={newTypeName}
+                      onChange={(event) => setNewTypeName(event.target.value)}
+                      placeholder="Type name"
+                      className="min-w-0 flex-1"
                     />
-                  ))}
-                </div>
+                    <GlassButton
+                      type="button"
+                      onClick={handleQuickAddType}
+                      disabled={isBusy || !newTypeName.trim()}
+                      material="tinted"
+                      className="bg-ink text-white"
+                    >
+                      {creatingType ? 'Adding…' : 'Add'}
+                    </GlassButton>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="tx-type" className="text-xs font-medium text-[#18181B]">
-                {transactionType === 'INCOME' ? 'Income Tag' : 'Expense Tag'}{' '}
-                <span className="text-[#B91C1C]">*</span>
+            <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+              <div className="min-w-0">
+                <label htmlFor="tx-date" className="mb-1.5 block text-xs font-medium">Date</label>
+                <LedgerInput
+                  id="tx-date"
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                  required
+                  className="w-full tabular-nums"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label htmlFor="tx-time" className="mb-1.5 block text-xs font-medium">Time</label>
+                <LedgerInput
+                  id="tx-time"
+                  type="time"
+                  value={time}
+                  onChange={(event) => setTime(event.target.value)}
+                  required
+                  className="w-full tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="tx-desc" className="mb-1.5 block text-xs font-medium">
+                Description (Optional)
               </label>
-              <button
-                type="button"
-                onClick={() => setShowNewType((v) => !v)}
-                className="inline-flex items-center gap-0.5 text-xs font-medium text-[#71717A] hover:text-[#18181B] transition-colors"
-              >
-                <Plus className="w-3 h-3" />
-                {showNewType ? 'Cancel' : 'New Type'}
-              </button>
+              <LedgerTextarea
+                id="tx-desc"
+                rows={2}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Add notes or split details"
+              />
             </div>
-            <div className="relative">
-              <select
-                id="tx-type"
-                value={expenseTypeId}
-                onChange={(e) => setExpenseTypeId(e.target.value)}
-                required
-                className="w-full h-10 pl-4 pr-9 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] appearance-none focus:outline-none focus:border-[#18181B] transition-colors cursor-pointer"
-              >
-                <option value="" disabled>
-                  {expenseTypes.length === 0 ? 'No types yet' : 'Select type'}
-                </option>
-                {expenseTypes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.tagName}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#71717A] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
-            </div>
-            {showNewType && (
-              <div className="mt-2 p-3 rounded-2xl bg-[#FAFAFA] border border-[#E4E4E7]">
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={newTypeName}
-                    onChange={(e) => setNewTypeName(e.target.value)}
-                    placeholder="Tag name"
-                    className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E4E4E7] text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleQuickAddType}
-                    disabled={creatingType || !newTypeName.trim()}
-                    className="h-8 px-3 rounded-full bg-[#18181B] text-white text-xs font-medium disabled:opacity-50"
-                  >
-                    {creatingType ? '...' : 'Add'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        </div>
 
-        {/* Date & Time */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="tx-date" className="block text-xs font-medium text-[#18181B] mb-1.5">
-              Date
-            </label>
-            <input
-              id="tx-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-              className="w-full h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B] transition-colors"
-            />
-          </div>
-          <div>
-            <label htmlFor="tx-time" className="block text-xs font-medium text-[#18181B] mb-1.5">
-              Time
-            </label>
-            <input
-              id="tx-time"
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              required
-              className="w-full h-10 px-4 rounded-full bg-white border border-[#E4E4E7] text-sm text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B] transition-colors"
-            />
-          </div>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label htmlFor="tx-desc" className="block text-xs font-medium text-[#18181B] mb-1.5">
-            Description (Optional)
-          </label>
-          <textarea
-            id="tx-desc"
-            rows={2}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add notes or split details..."
-            className="w-full px-4 py-2.5 rounded-2xl bg-white border border-[#E4E4E7] text-sm text-[#18181B] placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors resize-none"
-          />
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-2xl px-3.5 py-2.5"
-          >
-            {error}
-          </p>
-        )}
-
-        <div className="pt-2 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={closeTransactionModal}
-            disabled={submitting}
-            className="px-5 py-2.5 rounded-full bg-white border border-[#E4E4E7] text-xs font-medium text-[#18181B] hover:bg-[#FAFAFA] transition-all duration-150 active:scale-[0.98]"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 py-2.5 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 transition-all duration-150 active:scale-[0.98] disabled:opacity-50"
-          >
-            {submitting
-              ? 'Saving...'
-              : editingTransaction
-              ? 'Update Transaction'
-              : 'Save Transaction'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+          {error && <p role="alert" className="mt-2 rounded-2xl border border-border bg-canvas px-4 py-3 text-sm">{error}</p>}
+          <GlassDialogFooter>
+            <GlassDialogClose disabled={isBusy}>Cancel</GlassDialogClose>
+            <GlassDialogClose type="submit" variant="solid" className="bg-ink!" disabled={isBusy}>
+              {submitting ? 'Saving…' : editingTransaction ? 'Update Transaction' : 'Save Transaction'}
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

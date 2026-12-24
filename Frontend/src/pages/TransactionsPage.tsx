@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, ChevronDown, Pencil, Search, Trash2, X } from 'lucide-react';
+import { Pencil, Search, Trash2, X } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { LedgerInput } from '@/components/LedgerFields';
+import { GlassMenu, GlassMenuCheckboxItem, GlassMenuContent, GlassMenuItem, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { transactionsApi } from '../api/endpoints';
@@ -12,7 +18,6 @@ import {
 } from '../utils/format';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { LedgerDoodle } from '../components/LedgerDoodle';
 import type {
   PageResponse,
   SortDirection,
@@ -25,6 +30,11 @@ type FilterTab = 'ALL' | TransactionType;
 type SortKey = 'createdAt_desc' | 'createdAt_asc' | 'amount_desc' | 'amount_asc' | 'name_asc';
 
 const PAGE_SIZE = 20;
+const TRANSACTION_TYPES = [
+  { value: 'ALL', label: 'All' },
+  { value: 'INCOME', label: 'Income' },
+  { value: 'EXPENSE', label: 'Expense' },
+];
 
 const SORT_OPTIONS: { key: SortKey; label: string; sortBy: TransactionSortField; sortDir: SortDirection }[] = [
   { key: 'createdAt_desc', label: 'Date (Newest)', sortBy: 'createdAt', sortDir: 'desc' },
@@ -114,39 +124,10 @@ export function TransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Dropdowns
-  const [tagsDropdownOpen, setTagsDropdownOpen] = useState(false);
-  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
-  const tagsDropdownRef = useRef<HTMLDivElement>(null);
-  const sortDropdownRef = useRef<HTMLDivElement>(null);
-
   // Delete dialog
   const [deletingTx, setDeletingTx] = useState<TransactionResponse | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (tagsDropdownRef.current && !tagsDropdownRef.current.contains(e.target as Node)) {
-        setTagsDropdownOpen(false);
-      }
-      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) {
-        setSortDropdownOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setTagsDropdownOpen(false);
-        setSortDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleEsc);
-    };
-  }, []);
 
   // Helper to update URL params and reset page=0 when filters change
   const updateParams = useCallback(
@@ -306,233 +287,230 @@ export function TransactionsPage() {
     }
   };
 
+  const renderTransaction = (tx: TransactionResponse, grouped: boolean) => {
+    const isIncome = tx.transactionType === 'INCOME';
+    const dotColor = groupColorMap.get(tx.expenseGroupId) || '#71717A';
+
+    return (
+      <div
+        key={tx.id}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-[#FAFAFA] lg:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto_auto] lg:px-5"
+      >
+        <div className="min-w-0">
+          <p className="break-words text-sm font-medium text-[#18181B]">{tx.name}</p>
+          {tx.description && <p className="break-words text-xs text-[#71717A]">{tx.description}</p>}
+          <p className="mt-0.5 text-xs tabular-nums text-[#71717A]">
+            {grouped ? formatTimeOnly(tx.createdAt) : formatDateTimeShort(tx.createdAt)}
+          </p>
+        </div>
+
+        <div className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-2 lg:col-start-auto lg:row-start-auto">
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[#71717A]">
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} />
+            <span className="truncate">{tx.expenseGroupName}</span>
+          </span>
+          {tx.expenseTypeName && (
+            <span className="max-w-full truncate rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-0.5 text-[11px] text-[#18181B]">
+              {tx.expenseTypeName}
+            </span>
+          )}
+        </div>
+
+        <span
+          className={`col-start-2 row-start-1 text-right text-sm font-semibold tabular-nums lg:col-start-auto lg:row-start-auto lg:min-w-24 ${
+            isIncome ? 'text-[#15803D]' : 'text-[#B91C1C]'
+          }`}
+        >
+          {formatAmount(tx.amount, currency, { signed: true, positive: isIncome })}
+        </span>
+
+        <GlassButtonGroup
+          aria-label={`Actions for ${tx.name}`}
+          size="sm"
+          material="tinted"
+          className="justify-self-end"
+        >
+          <GlassButtonGroupItem
+            type="button"
+            aria-label="Edit transaction"
+            onClick={() => openTransactionModal(tx)}
+            className="px-0"
+          >
+            <Pencil />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem
+            type="button"
+            aria-label="Delete transaction"
+            onClick={() => {
+              setDeleteError(null);
+              setDeletingTx(tx);
+            }}
+            className="px-0"
+          >
+            <Trash2 />
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
+      </div>
+    );
+  };
+
   const startItem = totalElements === 0 ? 0 : page * PAGE_SIZE + 1;
   const endItem = Math.min((page + 1) * PAGE_SIZE, totalElements);
 
   return (
     <div className="space-y-4 pb-8">
-      {/* 1. FILTER & SORT BAR */}
-      <div className="bg-white border border-[#E4E4E7] rounded-3xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Segmented Control: All | Income | Expense */}
-          <div className="inline-flex items-center bg-[#F4F4F5] p-1 rounded-full border border-[#E4E4E7]">
-            {(['ALL', 'INCOME', 'EXPENSE'] as FilterTab[]).map((tab) => {
-              const active = activeType === tab;
-              const label = tab === 'ALL' ? 'All' : tab === 'INCOME' ? 'Income' : 'Expense';
+      <section
+        aria-label="Transaction filters"
+        className="space-y-4 rounded-3xl border border-[#E4E4E7] bg-white p-4"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <GlassTabs
+            aria-label="Transaction type"
+            size="lg"
+            options={TRANSACTION_TYPES}
+            value={activeType}
+            onValueChange={(type) => updateParams((next) => {
+              if (type === 'ALL') next.delete('type');
+              else next.set('type', type);
+            })}
+          />
+
+          <LedgerInput
+            aria-label="Search transactions by name or description"
+            clearable
+            clearLabel="Clear search"
+            size="lg"
+            value={searchInput}
+            onValueChange={setSearchInput}
+            placeholder="Search name or description"
+            start={<Search className="size-4" aria-hidden="true" />}
+            className="w-full min-w-0 sm:w-auto sm:flex-1"
+          />
+
+          <GlassSelect
+            label={<span className="sr-only">Sort transactions by</span>}
+            className="w-full gap-0! sm:w-52"
+            value={currentSortKey}
+            options={SORT_OPTIONS.map(({ key, label }) => ({ value: key, label }))}
+            onValueChange={(key) => {
+              const option = SORT_OPTIONS.find((item) => item.key === key);
+              if (!option) return;
+              updateParams((next) => {
+                next.set('sortBy', option.sortBy);
+                next.set('sortDir', option.sortDir);
+              });
+            }}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] pt-4">
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleApplyDates();
+            }}
+          >
+            <div className="min-w-0">
+              <label htmlFor="transactions-from" className="mb-1 block text-xs font-medium text-[#71717A]">From</label>
+              <LedgerInput
+                id="transactions-from"
+                type="date"
+                size="lg"
+                value={draftFrom}
+                onValueChange={setDraftFrom}
+                className="w-36"
+                inputClassName="tabular-nums"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="transactions-to" className="mb-1 block text-xs font-medium text-[#71717A]">To</label>
+              <LedgerInput
+                id="transactions-to"
+                type="date"
+                size="lg"
+                value={draftTo}
+                onValueChange={setDraftTo}
+                className="w-36"
+                inputClassName="tabular-nums"
+              />
+            </div>
+            <GlassButton size="lg" type="submit" material="tinted" className="bg-[#18181B] text-white">
+              Apply
+            </GlassButton>
+            {(startDate || endDate || draftFrom || draftTo) && (
+              <GlassButton size="lg" type="button" material="tinted" onClick={handleResetDates}>
+                Reset
+              </GlassButton>
+            )}
+          </form>
+
+          <div className="self-end">
+            <GlassMenu>
+              <GlassMenuTrigger>
+                {activeType === 'INCOME' ? 'Income Tags' : 'Filter by Tags'}
+                {selectedTagIds.length > 0 && (
+                  <span className="tabular-nums">({selectedTagIds.length})</span>
+                )}
+              </GlassMenuTrigger>
+              <GlassMenuContent side="bottom" align="start" className="max-h-64 min-w-48 overflow-y-auto">
+                {expenseTypes.length === 0 ? (
+                  <GlassMenuItem disabled>No tags available</GlassMenuItem>
+                ) : expenseTypes.map((tag) => (
+                  <GlassMenuCheckboxItem
+                    key={tag.id}
+                    value={String(tag.id)}
+                    checked={selectedTagIds.includes(tag.id)}
+                    onCheckedChange={() => handleToggleTag(tag.id)}
+                  >
+                    {tag.tagName}
+                  </GlassMenuCheckboxItem>
+                ))}
+              </GlassMenuContent>
+            </GlassMenu>
+          </div>
+        </div>
+
+        {selectedTagIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedTagIds.map((id) => {
+              const name = tagMap.get(id) ?? `Tag #${id}`;
               return (
-                <button
-                  key={tab}
+                <GlassButton
+                  key={id}
                   type="button"
-                  onClick={() =>
-                    updateParams((next) => {
-                      if (tab === 'ALL') next.delete('type');
-                      else next.set('type', tab);
-                    }, true)
-                  }
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-full transition-all duration-150 active:scale-[0.98] ${
-                    active
-                      ? 'bg-[#18181B] text-white'
-                      : 'text-[#71717A] hover:text-[#18181B]'
-                  }`}
+                  size="sm"
+                  material="tinted"
+                  onClick={() => handleToggleTag(id)}
+                  aria-label={`Remove ${name} filter`}
+                  icon={<X />}
                 >
-                  {label}
-                </button>
+                  {name}
+                </GlassButton>
               );
             })}
           </div>
-
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name or description..."
-              className="w-full pl-9 pr-8 py-1.5 text-xs bg-[#FAFAFA] border border-[#E4E4E7] rounded-full text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#18181B]"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => setSearchInput('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71717A] hover:text-[#18181B]"
-                aria-label="Clear search"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Sort Dropdown */}
-          <div className="relative flex items-center gap-2" ref={sortDropdownRef}>
-            <span className="text-xs text-[#71717A] uppercase tracking-wider font-medium">
-              Sort by
-            </span>
-            <button
-              type="button"
-              onClick={() => setSortDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium bg-white border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#FAFAFA] transition-all duration-150 active:scale-[0.98]"
-            >
-              <span>
-                {SORT_OPTIONS.find((o) => o.key === currentSortKey)?.label ?? 'Date (Newest)'}
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#71717A] transition-transform duration-150 ${
-                  sortDropdownOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            {sortDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[#E4E4E7] rounded-2xl p-1.5 z-30">
-                {SORT_OPTIONS.map((opt) => {
-                  const active = opt.key === currentSortKey;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => {
-                        updateParams((next) => {
-                          next.set('sortBy', opt.sortBy);
-                          next.set('sortDir', opt.sortDir);
-                        }, true);
-                        setSortDropdownOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl text-left transition-colors ${
-                        active
-                          ? 'bg-[#F4F4F5] font-medium text-[#18181B]'
-                          : 'text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#18181B]'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {active && <Check className="w-3.5 h-3.5 text-[#18181B] shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Second Row: Custom Date Range & Multi-tag Selector */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E4E4E7]">
-          {/* Custom Date Range */}
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="text-xs text-[#71717A] font-medium">From</label>
-            <input
-              type="date"
-              value={draftFrom}
-              onChange={(e) => setDraftFrom(e.target.value)}
-              className="px-2.5 py-1 text-xs bg-[#FAFAFA] border border-[#E4E4E7] rounded-full text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B]"
-            />
-            <label className="text-xs text-[#71717A] font-medium">To</label>
-            <input
-              type="date"
-              value={draftTo}
-              onChange={(e) => setDraftTo(e.target.value)}
-              className="px-2.5 py-1 text-xs bg-[#FAFAFA] border border-[#E4E4E7] rounded-full text-[#18181B] tabular-nums focus:outline-none focus:border-[#18181B]"
-            />
-            <button
-              type="button"
-              onClick={handleApplyDates}
-              className="px-3 py-1 text-xs font-medium bg-[#18181B] text-white rounded-full hover:bg-[#27272A] transition-all duration-150 active:scale-[0.98]"
-            >
-              Apply
-            </button>
-            {(startDate || endDate || draftFrom || draftTo) && (
-              <button
-                type="button"
-                onClick={handleResetDates}
-                className="px-3 py-1 text-xs font-medium bg-white text-[#71717A] border border-[#E4E4E7] rounded-full hover:text-[#18181B] transition-all duration-150 active:scale-[0.98]"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-
-          {/* Multi-tag selector dropdown */}
-          <div className="relative" ref={tagsDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setTagsDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-white border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#FAFAFA] transition-all duration-150"
-            >
-              <span>{activeType === 'INCOME' ? 'Filter by Income Tags' : 'Filter by Tags'}</span>
-              {selectedTagIds.length > 0 && (
-                <span className="px-1.5 py-0.2 bg-[#18181B] text-white rounded-full text-[10px] tabular-nums">
-                  {selectedTagIds.length}
-                </span>
-              )}
-              <ChevronDown className="w-3.5 h-3.5 text-[#71717A]" />
-            </button>
-
-            {tagsDropdownOpen && (
-              <div className="absolute left-0 mt-1.5 w-56 bg-white border border-[#E4E4E7] rounded-2xl p-1.5 z-30 max-h-60 overflow-y-auto">
-                {expenseTypes.length === 0 ? (
-                  <p className="text-xs text-[#71717A] px-2.5 py-2">No tags available.</p>
-                ) : (
-                  expenseTypes.map((tag) => {
-                    const selected = selectedTagIds.includes(tag.id);
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        onClick={() => handleToggleTag(tag.id)}
-                        className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-xl hover:bg-[#F4F4F5] text-left text-[#18181B]"
-                      >
-                        <span className="truncate">{tag.tagName}</span>
-                        {selected && <Check className="w-3.5 h-3.5 text-[#18181B] shrink-0" />}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Active Tag Chips */}
-          {selectedTagIds.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {selectedTagIds.map((id) => {
-                const name = tagMap.get(id) ?? `Tag #${id}`;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleToggleTag(id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs bg-[#FAFAFA] border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#F4F4F5]"
-                  >
-                    <span>{name}</span>
-                    <X className="w-3 h-3 text-[#71717A]" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+        )}
+      </section>
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-white border border-[#E4E4E7] rounded-2xl px-4 py-3 text-xs text-[#B91C1C]">
+        <div role="alert" className="rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink">
           {error}
         </div>
       )}
 
       {/* 2. LEDGER CONTENT */}
       {loading && !pageData ? (
-        <LoadingScreen />
+        <LoadingScreen fullScreen={false} message="Loading transactions..." />
       ) : content.length === 0 ? (
         <div className="bg-white border border-[#E4E4E7] rounded-3xl p-10 text-center space-y-3">
-          <div className="flex justify-center">
-            <LedgerDoodle />
-          </div>
           <p className="text-sm font-medium text-[#18181B]">No transactions found</p>
           <p className="text-xs text-[#71717A]">
             Try adjusting your filters or log a new transaction.
           </p>
           {(startDate || endDate || activeType !== 'ALL' || selectedTagIds.length > 0 || urlSearch) && (
-            <button
+            <GlassButton
               type="button"
               onClick={() => {
                 setDraftFrom('');
@@ -540,10 +518,11 @@ export function TransactionsPage() {
                 setSearchInput('');
                 setSearchParams(new URLSearchParams(), { replace: true });
               }}
-              className="mt-1 px-4 py-1.5 text-xs font-medium bg-white border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#FAFAFA] transition-all duration-150 active:scale-[0.98]"
+              material="tinted"
+              className="mt-1"
             >
               Clear all filters
-            </button>
+            </GlassButton>
           )}
         </div>
       ) : sortBy === 'createdAt' ? (
@@ -561,7 +540,7 @@ export function TransactionsPage() {
             >
               {/* Day Section Header */}
               <div className="flex items-center justify-between px-5 py-3 border-b border-[#E4E4E7] bg-[#FAFAFA]">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#18181B]">
+                <span className="text-xs font-semibold uppercase tracking-wider tabular-nums text-[#18181B]">
                   {formatDayHeaderShort(group.dateKey)}
                 </span>
                 <span
@@ -578,75 +557,7 @@ export function TransactionsPage() {
 
               {/* Day Rows */}
               <div className="divide-y divide-[#E4E4E7]">
-                {group.items.map((tx) => {
-                  const isIncome = tx.transactionType === 'INCOME';
-                  const dotColor = groupColorMap.get(tx.expenseGroupId) || '#71717A';
-                  return (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-[#FAFAFA] transition-colors group"
-                    >
-                      <div className="flex items-center gap-4 min-w-0 flex-1">
-                        <span className="font-mono text-xs text-[#71717A] tabular-nums shrink-0 w-11">
-                          {formatTimeOnly(tx.createdAt)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-[#18181B] truncate">
-                            {tx.name}
-                          </p>
-                          {tx.description && (
-                            <p className="text-xs text-[#71717A] truncate">{tx.description}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="hidden sm:flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs text-[#71717A]">
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: dotColor }}
-                            />
-                            <span>{tx.expenseGroupName}</span>
-                          </span>
-                          <span className="px-2.5 py-0.5 text-[11px] border border-[#E4E4E7] rounded-full text-[#18181B] bg-[#FAFAFA]">
-                            {tx.expenseTypeName}
-                          </span>
-                        </div>
-
-                        <span
-                          className={`text-sm font-semibold tabular-nums w-24 text-right ${
-                            isIncome ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                          }`}
-                        >
-                          {formatAmount(tx.amount, currency, {
-                            signed: true,
-                            positive: isIncome,
-                          })}
-                        </span>
-
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={() => openTransactionModal(tx)}
-                            className="p-1.5 text-[#71717A] hover:text-[#18181B] rounded-full hover:bg-[#F4F4F5]"
-                            aria-label="Edit transaction"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingTx(tx)}
-                            className="p-1.5 text-[#71717A] hover:text-[#B91C1C] rounded-full hover:bg-[#F4F4F5]"
-                            aria-label="Delete transaction"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {group.items.map((tx) => renderTransaction(tx, true))}
               </div>
             </div>
           ))}
@@ -659,73 +570,7 @@ export function TransactionsPage() {
           }`}
         >
           <div className="divide-y divide-[#E4E4E7]">
-            {content.map((tx) => {
-              const isIncome = tx.transactionType === 'INCOME';
-              const dotColor = groupColorMap.get(tx.expenseGroupId) || '#71717A';
-              return (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-[#FAFAFA] transition-colors group"
-                >
-                  <div className="flex items-center gap-4 min-w-0 flex-1">
-                    <span className="font-mono text-xs text-[#71717A] tabular-nums shrink-0 w-36">
-                      {formatDateTimeShort(tx.createdAt)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[#18181B] truncate">{tx.name}</p>
-                      {tx.description && (
-                        <p className="text-xs text-[#71717A] truncate">{tx.description}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="hidden sm:flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#71717A]">
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: dotColor }}
-                        />
-                        <span>{tx.expenseGroupName}</span>
-                      </span>
-                      <span className="px-2.5 py-0.5 text-[11px] border border-[#E4E4E7] rounded-full text-[#18181B] bg-[#FAFAFA]">
-                        {tx.expenseTypeName}
-                      </span>
-                    </div>
-
-                    <span
-                      className={`text-sm font-semibold tabular-nums w-24 text-right ${
-                        isIncome ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                      }`}
-                    >
-                      {formatAmount(tx.amount, currency, {
-                        signed: true,
-                        positive: isIncome,
-                      })}
-                    </span>
-
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        type="button"
-                        onClick={() => openTransactionModal(tx)}
-                        className="p-1.5 text-[#71717A] hover:text-[#18181B] rounded-full hover:bg-[#F4F4F5]"
-                        aria-label="Edit transaction"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingTx(tx)}
-                        className="p-1.5 text-[#71717A] hover:text-[#B91C1C] rounded-full hover:bg-[#F4F4F5]"
-                        aria-label="Delete transaction"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {content.map((tx) => renderTransaction(tx, false))}
           </div>
         </div>
       )}
@@ -739,22 +584,22 @@ export function TransactionsPage() {
         </span>
 
         <div className="flex items-center gap-2">
-          <button
+          <GlassButton
             type="button"
             disabled={page <= 0 || loading}
             onClick={() => updateParams((next) => next.set('page', String(page - 1)), false)}
-            className="px-3.5 py-1.5 text-xs font-medium bg-white border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#FAFAFA] disabled:opacity-40 disabled:pointer-events-none transition-all duration-150 active:scale-[0.98]"
+            material="tinted"
           >
             Previous
-          </button>
-          <button
+          </GlassButton>
+          <GlassButton
             type="button"
             disabled={page + 1 >= totalPages || loading}
             onClick={() => updateParams((next) => next.set('page', String(page + 1)), false)}
-            className="px-3.5 py-1.5 text-xs font-medium bg-white border border-[#E4E4E7] rounded-full text-[#18181B] hover:bg-[#FAFAFA] disabled:opacity-40 disabled:pointer-events-none transition-all duration-150 active:scale-[0.98]"
+            material="tinted"
           >
             Next
-          </button>
+          </GlassButton>
         </div>
       </div>
 

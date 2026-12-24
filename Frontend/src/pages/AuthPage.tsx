@@ -1,31 +1,33 @@
-import React, { useState } from 'react';
-import { ChevronDown, Eye, EyeOff } from 'lucide-react';
+﻿import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../api/client';
 import { SUPPORTED_CURRENCIES } from '../constants/colors';
+import { GlassButton } from '../components/liquid-glass/glass-button';
+import { GlassTabs } from '../components/liquid-glass/glass-tabs';
+import { LedgerInput, LedgerSelect } from '../components/LedgerFields';
 
 type AuthMode = 'login' | 'register';
 
+const AUTH_MODES = [
+  { value: 'login', label: 'Sign In' },
+  { value: 'register', label: 'Register' },
+] as const;
+
 export function AuthPage() {
   const { login, register } = useAuth();
-
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [defaultCurrency, setDefaultCurrency] = useState('USD');
   const [showPassword, setShowPassword] = useState(false);
-
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
-    setError(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
 
     const trimmedEmail = email.trim();
@@ -39,7 +41,7 @@ export function AuthPage() {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!password || password.length < 6) {
+    if (password.length < 6) {
       setError('Password must be at least 6 characters.');
       return;
     }
@@ -49,183 +51,83 @@ export function AuthPage() {
       if (mode === 'login') {
         await login({ email: trimmedEmail, password });
       } else {
-        await register({
-          name: trimmedName,
-          email: trimmedEmail,
-          password,
-          defaultCurrency,
-        });
+        await register({ name: trimmedName, email: trimmedEmail, password, defaultCurrency });
       }
     } catch (err) {
-      setError(
-        getErrorMessage(
-          err,
-          mode === 'login' ? 'Invalid email or password.' : 'Unable to create account.'
-        )
-      );
+      setError(getErrorMessage(err, mode === 'login' ? 'Invalid email or password.' : 'Unable to create account.'));
     } finally {
       setSubmitting(false);
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#18181B] flex items-center justify-center p-4 sm:p-6">
-      <main className="w-full max-w-[420px] animate-fade-in-up">
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-6 sm:p-8">
-          {/* Wordmark & Subtitle */}
-          <header className="text-center mb-6">
-            <h1 className="text-xl font-bold text-[#18181B] tracking-tight">MoneyTracker</h1>
-            <p className="text-xs text-[#71717A] mt-1">
-              Sign in or create your ledger account
-            </p>
-          </header>
+    <main className="flex min-h-dvh items-center justify-center bg-canvas p-4 text-ink sm:p-6">
+      <section className="w-full max-w-[420px] animate-fade-in-up rounded-3xl border border-border bg-surface p-6 sm:p-8">
+        <h1 className="mb-6 text-center text-xl font-bold tracking-tight">MoneyTracker</h1>
+        <GlassTabs
+          aria-label="Authentication mode"
+          options={AUTH_MODES}
+          value={mode}
+          onValueChange={(next) => {
+            setMode(next);
+            setError(null);
+          }}
+          className="mb-6 w-full [&_button]:flex-1"
+        />
 
-          {/* Segmented Tab Toggle */}
-          <div
-            role="tablist"
-            aria-label="Authentication mode"
-            className="bg-[#FAFAFA] border border-[#E4E4E7] rounded-full p-1 grid grid-cols-2 gap-1 mb-6"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => switchMode('login')}
-              className={`rounded-full py-2 px-4 text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
-                mode === 'login'
-                  ? 'bg-[#18181B] text-white'
-                  : 'text-[#71717A] hover:text-[#18181B]'
-              }`}
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => switchMode('register')}
-              className={`rounded-full py-2 px-4 text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
-                mode === 'register'
-                  ? 'bg-[#18181B] text-white'
-                  : 'text-[#71717A] hover:text-[#18181B]'
-              }`}
-            >
-              Register
-            </button>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {mode === 'register' && (
+            <div className="space-y-1.5">
+              <label htmlFor="auth-name" className="block text-sm font-medium">Full Name</label>
+              <LedgerInput id="auth-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="auth-email" className="block text-sm font-medium">Email</label>
+            <LedgerInput id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
 
-          {/* Auth Form */}
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {mode === 'register' && (
-              <div>
-                <label htmlFor="auth-name" className="block text-xs font-medium text-[#18181B] mb-1.5">
-                  Full Name
-                </label>
-                <input
-                  id="auth-name"
-                  type="text"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Alice Smith"
-                  required
-                  className="w-full h-10 px-4 bg-white border border-[#E4E4E7] rounded-full text-sm text-[#18181B] placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors"
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="auth-email" className="block text-xs font-medium text-[#18181B] mb-1.5">
-                Email
-              </label>
-              <input
-                id="auth-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+          <div className="space-y-1.5">
+            <label htmlFor="auth-password" className="block text-sm font-medium">Password</label>
+            <div className="flex items-center gap-2">
+              <LedgerInput
+                id="auth-password"
+                className="min-w-0 flex-1"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full h-10 px-4 bg-white border border-[#E4E4E7] rounded-full text-sm text-[#18181B] placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors"
+              />
+              <GlassButton
+                material="tinted"
+                className="w-10 shrink-0 border border-border bg-white !px-0 text-ink"
+                icon={showPassword ? <EyeOff /> : <Eye />}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((visible) => !visible)}
               />
             </div>
+          </div>
 
-            <div>
-              <label htmlFor="auth-password" className="block text-xs font-medium text-[#18181B] mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                  className="w-full h-10 pl-4 pr-11 bg-white border border-[#E4E4E7] rounded-full text-sm text-[#18181B] placeholder:text-[#71717A]/70 focus:outline-none focus:border-[#18181B] transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#71717A] hover:text-[#18181B] transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
+          {mode === 'register' && (
+            <LedgerSelect
+              label="Default Currency"
+              value={defaultCurrency}
+              onValueChange={setDefaultCurrency}
+              options={SUPPORTED_CURRENCIES.map(({ code, label }) => ({ value: code, label }))}
+            />
+          )}
 
-            {mode === 'register' && (
-              <div>
-                <label htmlFor="auth-currency" className="block text-xs font-medium text-[#18181B] mb-1.5">
-                  Default Currency
-                </label>
-                <div className="relative">
-                  <select
-                    id="auth-currency"
-                    value={defaultCurrency}
-                    onChange={(e) => setDefaultCurrency(e.target.value)}
-                    className="w-full h-10 pl-4 pr-10 bg-white border border-[#E4E4E7] rounded-full text-sm text-[#18181B] appearance-none focus:outline-none focus:border-[#18181B] transition-colors cursor-pointer"
-                  >
-                    {SUPPORTED_CURRENCIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-[#71717A] pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" />
-                </div>
-              </div>
-            )}
+          {error && <p role="alert" className="rounded-2xl border border-border bg-canvas px-4 py-3 text-sm">{error}</p>}
 
-            {error && (
-              <p
-                role="alert"
-                className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-2xl px-3.5 py-2.5 text-center"
-              >
-                {error}
-              </p>
-            )}
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full h-11 bg-[#18181B] text-white rounded-full text-sm font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150 disabled:opacity-50"
-              >
-                {submitting
-                  ? mode === 'login'
-                    ? 'Signing in...'
-                    : 'Creating account...'
-                  : mode === 'login'
-                  ? 'Continue'
-                  : 'Create Account'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </main>
-    </div>
+          <GlassButton type="submit" size="lg" material="tinted" className="w-full bg-ink text-white" disabled={submitting}>
+            {mode === 'login'
+              ? submitting ? 'Signing in…' : 'Continue'
+              : submitting ? 'Creating account…' : 'Create Account'}
+          </GlassButton>
+        </form>
+      </section>
+    </main>
   );
 }

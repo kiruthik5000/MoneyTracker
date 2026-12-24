@@ -1,33 +1,21 @@
-import { LedgerDoodle } from './LedgerDoodle';
+﻿import { LoaderCircle } from 'lucide-react';
 
 interface LoadingScreenProps {
   message?: string;
-  currency?: string;
   fullScreen?: boolean;
 }
 
 export function LoadingScreen({
   message = 'Loading ledger...',
-  currency = 'USD',
   fullScreen = true,
 }: LoadingScreenProps) {
   return (
     <div
       role="status"
-      aria-live="polite"
-      className={
-        fullScreen
-          ? 'min-h-screen w-full flex flex-col items-center justify-center bg-[#FAFAFA] text-[#18181B] px-6'
-          : 'w-full py-16 flex flex-col items-center justify-center text-[#18181B] px-6'
-      }
+      className={`flex w-full flex-col items-center justify-center gap-3 px-6 text-center text-muted ${fullScreen ? 'min-h-dvh bg-canvas' : 'py-16'}`}
     >
-      <div className="flex flex-col items-center text-center max-w-xs w-full">
-        <div className="mb-4 p-3 rounded-3xl border border-[#E4E4E7] bg-white animate-doodle-float">
-          <LedgerDoodle currency={currency} className="w-28 h-28" />
-        </div>
-        <h2 className="text-base font-semibold text-[#18181B] tracking-tight">MoneyTracker</h2>
-        <p className="text-xs text-[#71717A] mt-1 tabular-nums">{message}</p>
-      </div>
+      <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+      <p className="text-sm">{message}</p>
     </div>
   );
 }

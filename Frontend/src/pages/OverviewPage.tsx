@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { creditsApi, transactionsApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import { formatAmount, formatIsoDate, sortByNewest } from '../utils/format';
 import { LoadingScreen } from '../components/LoadingScreen';
-import { LedgerDoodle } from '../components/LedgerDoodle';
 import type {
   CreditResponse,
   CreditSummaryResponse,
@@ -83,7 +83,7 @@ export function OverviewPage() {
   };
 
   if (loading) {
-    return <LoadingScreen fullScreen={false} currency={currency} message="Loading overview..." />;
+    return <LoadingScreen fullScreen={false} message="Loading overview..." />;
   }
 
   return (
@@ -91,16 +91,18 @@ export function OverviewPage() {
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-center justify-between gap-3"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink"
         >
           <span>{error}</span>
-          <button
+          <GlassButton
             type="button"
+            size="sm"
+            material="tinted"
             onClick={fetchDashboard}
-            className="px-3 py-1 rounded-full bg-white border border-[#FECACA] text-[#B91C1C] font-medium hover:bg-[#FEF2F2]"
+            className="shrink-0 border border-border bg-white text-ink"
           >
             Retry
-          </button>
+          </GlassButton>
         </div>
       )}
 
@@ -177,33 +179,30 @@ export function OverviewPage() {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Recent Transactions */}
         <div
-          className="lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
+          className="min-w-0 lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
           style={{ animationDelay: '160ms' }}
         >
-          <div className="px-5 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
+          <div className="px-4 py-3 sm:px-5 border-b border-[#E4E4E7] flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[#18181B]">Recent Transactions</h2>
-            <Link
-              to="/transactions"
-              className="text-xs font-medium text-[#71717A] hover:text-[#18181B] transition-colors"
-            >
-              View all
-            </Link>
+            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-white text-ink">
+              <Link to="/transactions">View All</Link>
+            </GlassButton>
           </div>
 
           {recentTransactions.length === 0 ? (
             <div className="py-10 px-6 flex flex-col items-center text-center">
-              <LedgerDoodle currency={currency} className="w-20 h-20 mb-3" />
               <p className="text-sm font-medium text-[#18181B]">No transactions logged yet</p>
               <p className="text-xs text-[#71717A] mt-1 mb-4">
                 Record your first income or expense entry to start your ledger.
               </p>
-              <button
+              <GlassButton
                 type="button"
+                material="tinted"
                 onClick={() => openTransactionModal(null)}
-                className="px-4 py-2 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all"
+                className="bg-ink text-white"
               >
                 + Log Transaction
-              </button>
+              </GlassButton>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -271,17 +270,14 @@ export function OverviewPage() {
 
         {/* Pending Credits */}
         <div
-          className="lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
+          className="min-w-0 lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
           style={{ animationDelay: '220ms' }}
         >
-          <div className="px-5 py-4 border-b border-[#E4E4E7] flex items-center justify-between">
+          <div className="px-4 py-3 sm:px-5 border-b border-[#E4E4E7] flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[#18181B]">Pending Credits</h2>
-            <Link
-              to="/credits"
-              className="text-xs font-medium text-[#71717A] hover:text-[#18181B] transition-colors"
-            >
-              Manage
-            </Link>
+            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-white text-ink">
+              <Link to="/credits">Manage</Link>
+            </GlassButton>
           </div>
 
           {pendingCredits.length === 0 ? (
@@ -290,13 +286,14 @@ export function OverviewPage() {
               <p className="text-xs text-[#71717A] mt-1 mb-4">
                 No pending credits or open splits right now.
               </p>
-              <button
+              <GlassButton
                 type="button"
+                material="tinted"
                 onClick={() => openCreditModal(null)}
-                className="px-4 py-2 rounded-full bg-white border border-[#E4E4E7] text-xs font-medium text-[#18181B] hover:bg-[#FAFAFA] active:scale-[0.98] transition-all"
+                className="border border-border bg-white text-ink"
               >
                 + Add Credit
-              </button>
+              </GlassButton>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -348,14 +345,16 @@ export function OverviewPage() {
                           {formatAmount(credit.amount, currency)}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
+                          <GlassButton
                             type="button"
+                            size="sm"
+                            material="tinted"
                             disabled={settlingId === credit.id}
                             onClick={() => handleSettle(credit.id)}
-                            className="px-3 py-1 rounded-full bg-white border border-[#E4E4E7] text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] active:scale-[0.98] transition-all duration-150 disabled:opacity-50"
+                            className="border border-border bg-white text-ink"
                           >
-                            {settlingId === credit.id ? '...' : 'Settle'}
-                          </button>
+                            {settlingId === credit.id ? 'Settling…' : 'Settle'}
+                          </GlassButton>
                         </td>
                       </tr>
                     );

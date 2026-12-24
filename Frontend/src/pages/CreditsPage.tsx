@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { creditsApi } from '../api/endpoints';
@@ -7,7 +11,6 @@ import { getErrorMessage } from '../api/client';
 import { formatAmount, sortByNewest } from '../utils/format';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { LedgerDoodle } from '../components/LedgerDoodle';
 import type { CreditResponse, CreditSummaryResponse, CreditType } from '../types/api';
 
 type TypeFilter = 'ALL' | CreditType;
@@ -88,8 +91,44 @@ export function CreditsPage() {
     }
   };
 
+  const renderSettleButton = (row: CreditResponse) => (
+    <GlassButton
+      type="button"
+      size="sm"
+      material="tinted"
+      disabled={settlingId === row.id}
+      onClick={() => handleSettle(row.id)}
+    >
+      {settlingId === row.id ? 'Settling...' : 'Mark Settled'}
+    </GlassButton>
+  );
+
+  const renderRowActions = (row: CreditResponse) => (
+    <GlassButtonGroup aria-label={`Actions for ${row.personName}`} size="sm" material="tinted">
+      <GlassButtonGroupItem
+        type="button"
+        onClick={() => openCreditModal(row)}
+        aria-label={`Edit credit with ${row.personName}`}
+        className="px-0"
+      >
+        <Pencil />
+      </GlassButtonGroupItem>
+      <GlassButtonGroupItem
+        type="button"
+        onClick={() => {
+          setDeleteError(null);
+          setDeletingCredit(row);
+        }}
+        aria-label={`Delete credit with ${row.personName}`}
+        className="px-0"
+      >
+        <Trash2 />
+      </GlassButtonGroupItem>
+    </GlassButtonGroup>
+  );
+
   if (loading) {
-    return <LoadingScreen fullScreen={false} currency={currency} message="Loading credits..." />;
+    return <LoadingScreen fullScreen={false} message="Loading credits..." />;
   }
 
   return (
@@ -97,16 +136,17 @@ export function CreditsPage() {
       {error && (
         <div
           role="alert"
-          className="px-4 py-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-center justify-between gap-3"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink"
         >
           <span>{error}</span>
-          <button
+          <GlassButton
             type="button"
             onClick={fetchCredits}
-            className="px-3 py-1 rounded-full bg-white border border-[#FECACA] text-[#B91C1C] font-medium"
+            size="sm"
+            material="tinted"
           >
             Retry
-          </button>
+          </GlassButton>
         </div>
       )}
 
@@ -146,60 +186,44 @@ export function CreditsPage() {
         className="animate-fade-in-up flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         style={{ animationDelay: '70ms' }}
       >
-        <div
-          role="tablist"
+        <GlassTabs
           aria-label="Filter by credit type"
-          className="inline-flex items-center p-1 rounded-full bg-white border border-[#E4E4E7] self-start"
-        >
-          {(
-            [
-              { key: 'ALL', label: 'All' },
-              { key: 'TORECIVE', label: 'To Receive' },
-              { key: 'TOPAY', label: 'To Pay' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={typeFilter === tab.key}
-              onClick={() => setTypeFilter(tab.key)}
-              className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
-                typeFilter === tab.key
-                  ? 'bg-[#18181B] text-white'
-                  : 'text-[#71717A] hover:text-[#18181B]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+          value={typeFilter}
+          size="lg"
+          onValueChange={(value) => {
+            if (value === 'ALL' || value === 'TORECIVE' || value === 'TOPAY') setTypeFilter(value);
+          }}
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'TORECIVE', label: 'To Receive' },
+            { value: 'TOPAY', label: 'To Pay' },
+          ]}
+          className="self-start"
+        />
 
-        <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-          <div className="relative">
-            <select
-              aria-label="Filter by person"
-              value={personFilter}
-              onChange={(e) => setPersonFilter(e.target.value)}
-              className="appearance-none bg-white border border-[#E4E4E7] rounded-full pl-4 pr-10 py-2 text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#18181B] transition-colors cursor-pointer"
-            >
-              <option value="ALL">All People</option>
-              {people.map((p) => (
-                <option key={p.id} value={String(p.id)}>
-                  {p.person}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-[#71717A] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <GlassSelect
+            label={<span className="sr-only">Filter by person</span>}
+            value={personFilter}
+            onValueChange={(value) => setPersonFilter(value ?? 'ALL')}
+            options={[
+              { value: 'ALL', label: 'All People' },
+              ...people.map((person) => ({ value: String(person.id), label: person.person })),
+            ]}
+            className="w-full gap-0! sm:w-40"
+          />
 
-          <button
+          <GlassButton
             type="button"
+            size="lg"
             onClick={() => openCreditModal(null)}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#18181B] text-white text-xs font-medium hover:opacity-90 active:scale-[0.98] transition-all duration-150"
+            material="tinted"
+            className="bg-[#18181B] text-white"
+            icon={<Plus />}
+            iconPosition="start"
           >
-            + Record Credit
-          </button>
+            Record Credit
+          </GlassButton>
         </div>
       </section>
 
@@ -211,7 +235,6 @@ export function CreditsPage() {
       >
         {filteredCredits.length === 0 ? (
           <div className="py-12 px-6 flex flex-col items-center text-center">
-            <LedgerDoodle currency={currency} className="w-20 h-20 mb-3" />
             <p className="text-sm font-semibold text-[#18181B]">No credits or splits found</p>
             <p className="text-xs text-[#71717A] mt-1">
               {typeFilter !== 'ALL' || personFilter !== 'ALL'
@@ -297,36 +320,9 @@ export function CreditsPage() {
                           )}
                         </td>
                         <td className="py-4 px-6 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            {!row.settled && (
-                              <button
-                                type="button"
-                                disabled={settlingId === row.id}
-                                onClick={() => handleSettle(row.id)}
-                                className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-[#E4E4E7] text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] active:scale-[0.98] transition-all disabled:opacity-50"
-                              >
-                                {settlingId === row.id ? 'Settling...' : 'Mark Settled'}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openCreditModal(row)}
-                              aria-label={`Edit credit with ${row.personName}`}
-                              className="p-1.5 rounded-full text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B] transition-colors"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeletingCredit(row);
-                              }}
-                              aria-label={`Delete credit with ${row.personName}`}
-                              className="p-1.5 rounded-full text-[#71717A] hover:bg-[#FEF2F2] hover:text-[#B91C1C] transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {!row.settled && renderSettleButton(row)}
+                            {renderRowActions(row)}
                           </div>
                         </td>
                       </tr>
@@ -343,7 +339,7 @@ export function CreditsPage() {
                 return (
                   <div key={row.id} className="p-4 flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`text-sm font-medium truncate ${
                             row.settled ? 'text-[#71717A] line-through' : 'text-[#18181B]'
@@ -368,14 +364,7 @@ export function CreditsPage() {
                             Settled
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            disabled={settlingId === row.id}
-                            onClick={() => handleSettle(row.id)}
-                            className="inline-flex items-center px-3 py-1 rounded-full bg-white border border-[#E4E4E7] text-xs font-medium text-[#18181B] hover:bg-[#F4F4F5] active:scale-[0.98]"
-                          >
-                            {settlingId === row.id ? 'Settling...' : 'Mark Settled'}
-                          </button>
+                          renderSettleButton(row)
                         )}
                       </div>
                     </div>
@@ -392,26 +381,8 @@ export function CreditsPage() {
                       >
                         {formatAmount(row.amount, currency)}
                       </div>
-                      <div className="mt-1.5 flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openCreditModal(row)}
-                          aria-label={`Edit credit with ${row.personName}`}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#18181B]"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeleteError(null);
-                            setDeletingCredit(row);
-                          }}
-                          aria-label={`Delete credit with ${row.personName}`}
-                          className="p-1.5 rounded-full text-[#71717A] hover:text-[#B91C1C]"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                      <div className="mt-2 flex items-center justify-end">
+                        {renderRowActions(row)}
                       </div>
                     </div>
                   </div>

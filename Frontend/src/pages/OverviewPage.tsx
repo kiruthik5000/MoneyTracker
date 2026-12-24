@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';

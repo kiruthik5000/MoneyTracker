@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LedgerProvider } from './context/LedgerContext';
 import { LoadingScreen } from './components/LoadingScreen';

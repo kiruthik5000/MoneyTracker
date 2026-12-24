@@ -4,7 +4,6 @@ import type {
   CreditRequest,
   CreditResponse,
   CreditSummaryResponse,
-  CreditType,
   ExpenseGroupRequest,
   ExpenseGroupResponse,
   ExpenseTypeRequest,
@@ -17,7 +16,6 @@ import type {
   TransactionRequest,
   TransactionResponse,
   TransactionSummaryResponse,
-  TransactionType,
   PageResponse,
   UpdateUserRequest,
   UserResponse,
@@ -50,7 +48,6 @@ export const usersApi = {
 
 export const peopleApi = {
   list: () => apiRequest<PersonResponse[]>('/api/people'),
-  get: (id: number) => apiRequest<PersonResponse>(`/api/people/${id}`),
   create: (data: PersonRequest) =>
     apiRequest<PersonResponse>('/api/people', { method: 'POST', body: data }),
   update: (id: number, data: PersonRequest) =>
@@ -61,7 +58,6 @@ export const peopleApi = {
 
 export const expenseGroupsApi = {
   list: () => apiRequest<ExpenseGroupResponse[]>('/api/expense-groups'),
-  get: (id: number) => apiRequest<ExpenseGroupResponse>(`/api/expense-groups/${id}`),
   create: (data: ExpenseGroupRequest) =>
     apiRequest<ExpenseGroupResponse>('/api/expense-groups', { method: 'POST', body: data }),
   update: (id: number, data: ExpenseGroupRequest) =>
@@ -72,7 +68,6 @@ export const expenseGroupsApi = {
 
 export const expenseTypesApi = {
   list: () => apiRequest<ExpenseTypeResponse[]>('/api/expense-types'),
-  get: (id: number) => apiRequest<ExpenseTypeResponse>(`/api/expense-types/${id}`),
   create: (data: ExpenseTypeRequest) =>
     apiRequest<ExpenseTypeResponse>('/api/expense-types', { method: 'POST', body: data }),
   update: (id: number, data: ExpenseTypeRequest) =>
@@ -82,12 +77,9 @@ export const expenseTypesApi = {
 };
 
 export const transactionsApi = {
-  list: async (transactionType?: TransactionType): Promise<TransactionResponse[]> => {
-    const query = transactionType
-      ? `?transactionType=${encodeURIComponent(transactionType)}&size=100`
-      : '?size=100';
+  list: async (): Promise<TransactionResponse[]> => {
     const res = await apiRequest<TransactionResponse[] | PageResponse<TransactionResponse>>(
-      `/api/transactions${query}`,
+      '/api/transactions?size=100',
     );
     return Array.isArray(res) ? res : (res.content ?? []);
   },
@@ -110,7 +102,6 @@ export const transactionsApi = {
       { signal },
     );
   },
-  get: (id: number) => apiRequest<TransactionResponse>(`/api/transactions/${id}`),
   create: (data: TransactionRequest) =>
     apiRequest<TransactionResponse>('/api/transactions', { method: 'POST', body: data }),
   update: (id: number, data: TransactionRequest) =>
@@ -121,18 +112,12 @@ export const transactionsApi = {
 };
 
 export const creditsApi = {
-  list: async (params?: { creditType?: CreditType; personId?: number }): Promise<CreditResponse[]> => {
-    const searchParams = new URLSearchParams();
-    if (params?.creditType) searchParams.set('creditType', params.creditType);
-    if (params?.personId !== undefined) searchParams.set('personId', String(params.personId));
-    searchParams.set('size', '100');
-    const qs = searchParams.toString();
+  list: async (): Promise<CreditResponse[]> => {
     const res = await apiRequest<CreditResponse[] | PageResponse<CreditResponse>>(
-      `/api/credits${qs ? `?${qs}` : ''}`,
+      '/api/credits?size=100',
     );
     return Array.isArray(res) ? res : (res.content ?? []);
   },
-  get: (id: number) => apiRequest<CreditResponse>(`/api/credits/${id}`),
   create: (data: CreditRequest) =>
     apiRequest<CreditResponse>('/api/credits', { method: 'POST', body: data }),
   update: (id: number, data: CreditRequest) =>

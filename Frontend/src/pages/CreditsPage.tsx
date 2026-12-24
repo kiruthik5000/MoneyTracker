@@ -164,6 +164,7 @@ export function CreditsPage() {
         <div className="ledger-inset grid min-w-0 gap-3 border-b border-border py-4 min-[540px]:grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)] min-[540px]:items-center">
           <GlassTabs
             aria-label="Filter by credit type"
+            size="lg"
             value={typeFilter}
             onValueChange={(value) => {
               if (value === 'ALL' || value === 'TORECIVE' || value === 'TOPAY') setTypeFilter(value);

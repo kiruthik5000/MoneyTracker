@@ -61,7 +61,6 @@ export function SettingsPage() {
           </div>
           <LedgerSelect
             label="Default Currency"
-            size="lg"
             value={defaultCurrency}
             onValueChange={setDefaultCurrency}
             options={SUPPORTED_CURRENCIES.map(({ code, label }) => ({ value: code, label }))}

@@ -23,14 +23,14 @@ import type {
 
 export const authApi = {
   register: (data: RegisterRequest) =>
-    apiRequest<AuthResponse>('/api/auth/register', {
+    apiRequest<AuthResponse>('/auth/register', {
       method: 'POST',
       body: data,
       skipAuth: true,
     }),
 
   login: (data: LoginRequest) =>
-    apiRequest<AuthResponse>('/api/auth/login', {
+    apiRequest<AuthResponse>('/auth/login', {
       method: 'POST',
       body: data,
       skipAuth: true,
@@ -38,48 +38,48 @@ export const authApi = {
 };
 
 export const usersApi = {
-  getMe: () => apiRequest<UserResponse>('/api/users/me'),
+  getMe: () => apiRequest<UserResponse>('/users/me'),
   updateMe: (data: UpdateUserRequest) =>
-    apiRequest<UserResponse>('/api/users/me', {
+    apiRequest<UserResponse>('/users/me', {
       method: 'PUT',
       body: data,
     }),
 };
 
 export const peopleApi = {
-  list: () => apiRequest<PersonResponse[]>('/api/people'),
+  list: () => apiRequest<PersonResponse[]>('/people'),
   create: (data: PersonRequest) =>
-    apiRequest<PersonResponse>('/api/people', { method: 'POST', body: data }),
+    apiRequest<PersonResponse>('/people', { method: 'POST', body: data }),
   update: (id: number, data: PersonRequest) =>
-    apiRequest<PersonResponse>(`/api/people/${id}`, { method: 'PUT', body: data }),
+    apiRequest<PersonResponse>(`/people/${id}`, { method: 'PUT', body: data }),
   delete: (id: number) =>
-    apiRequest<void>(`/api/people/${id}`, { method: 'DELETE' }),
+    apiRequest<void>(`/people/${id}`, { method: 'DELETE' }),
 };
 
 export const expenseGroupsApi = {
-  list: () => apiRequest<ExpenseGroupResponse[]>('/api/expense-groups'),
+  list: () => apiRequest<ExpenseGroupResponse[]>('/expense-groups'),
   create: (data: ExpenseGroupRequest) =>
-    apiRequest<ExpenseGroupResponse>('/api/expense-groups', { method: 'POST', body: data }),
+    apiRequest<ExpenseGroupResponse>('/expense-groups', { method: 'POST', body: data }),
   update: (id: number, data: ExpenseGroupRequest) =>
-    apiRequest<ExpenseGroupResponse>(`/api/expense-groups/${id}`, { method: 'PUT', body: data }),
+    apiRequest<ExpenseGroupResponse>(`/expense-groups/${id}`, { method: 'PUT', body: data }),
   delete: (id: number) =>
-    apiRequest<void>(`/api/expense-groups/${id}`, { method: 'DELETE' }),
+    apiRequest<void>(`/expense-groups/${id}`, { method: 'DELETE' }),
 };
 
 export const expenseTypesApi = {
-  list: () => apiRequest<ExpenseTypeResponse[]>('/api/expense-types'),
+  list: () => apiRequest<ExpenseTypeResponse[]>('/expense-types'),
   create: (data: ExpenseTypeRequest) =>
-    apiRequest<ExpenseTypeResponse>('/api/expense-types', { method: 'POST', body: data }),
+    apiRequest<ExpenseTypeResponse>('/expense-types', { method: 'POST', body: data }),
   update: (id: number, data: ExpenseTypeRequest) =>
-    apiRequest<ExpenseTypeResponse>(`/api/expense-types/${id}`, { method: 'PUT', body: data }),
+    apiRequest<ExpenseTypeResponse>(`/expense-types/${id}`, { method: 'PUT', body: data }),
   delete: (id: number) =>
-    apiRequest<void>(`/api/expense-types/${id}`, { method: 'DELETE' }),
+    apiRequest<void>(`/expense-types/${id}`, { method: 'DELETE' }),
 };
 
 export const transactionsApi = {
   list: async (): Promise<TransactionResponse[]> => {
     const res = await apiRequest<TransactionResponse[] | PageResponse<TransactionResponse>>(
-      '/api/transactions?size=100',
+      '/transactions?size=100',
     );
     return Array.isArray(res) ? res : (res.content ?? []);
   },
@@ -98,33 +98,33 @@ export const transactionsApi = {
     if (params.size !== undefined) searchParams.set('size', String(params.size));
     const qs = searchParams.toString();
     return apiRequest<PageResponse<TransactionResponse>>(
-      `/api/transactions${qs ? `?${qs}` : ''}`,
+      `/transactions${qs ? `?${qs}` : ''}`,
       { signal },
     );
   },
   create: (data: TransactionRequest) =>
-    apiRequest<TransactionResponse>('/api/transactions', { method: 'POST', body: data }),
+    apiRequest<TransactionResponse>('/transactions', { method: 'POST', body: data }),
   update: (id: number, data: TransactionRequest) =>
-    apiRequest<TransactionResponse>(`/api/transactions/${id}`, { method: 'PUT', body: data }),
+    apiRequest<TransactionResponse>(`/transactions/${id}`, { method: 'PUT', body: data }),
   delete: (id: number) =>
-    apiRequest<void>(`/api/transactions/${id}`, { method: 'DELETE' }),
-  summary: () => apiRequest<TransactionSummaryResponse>('/api/transactions/summary'),
+    apiRequest<void>(`/transactions/${id}`, { method: 'DELETE' }),
+  summary: () => apiRequest<TransactionSummaryResponse>('/transactions/summary'),
 };
 
 export const creditsApi = {
   list: async (): Promise<CreditResponse[]> => {
     const res = await apiRequest<CreditResponse[] | PageResponse<CreditResponse>>(
-      '/api/credits?size=100',
+      '/credits?size=100',
     );
     return Array.isArray(res) ? res : (res.content ?? []);
   },
   create: (data: CreditRequest) =>
-    apiRequest<CreditResponse>('/api/credits', { method: 'POST', body: data }),
+    apiRequest<CreditResponse>('/credits', { method: 'POST', body: data }),
   update: (id: number, data: CreditRequest) =>
-    apiRequest<CreditResponse>(`/api/credits/${id}`, { method: 'PUT', body: data }),
+    apiRequest<CreditResponse>(`/credits/${id}`, { method: 'PUT', body: data }),
   settle: (id: number) =>
-    apiRequest<CreditResponse>(`/api/credits/${id}/settle`, { method: 'PATCH' }),
+    apiRequest<CreditResponse>(`/credits/${id}/settle`, { method: 'PATCH' }),
   delete: (id: number) =>
-    apiRequest<void>(`/api/credits/${id}`, { method: 'DELETE' }),
-  summary: () => apiRequest<CreditSummaryResponse>('/api/credits/summary'),
+    apiRequest<void>(`/credits/${id}`, { method: 'DELETE' }),
+  summary: () => apiRequest<CreditSummaryResponse>('/credits/summary'),
 };

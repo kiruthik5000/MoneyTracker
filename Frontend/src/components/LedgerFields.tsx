@@ -1,5 +1,5 @@
-﻿import { useId, type ComponentProps, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
+import { GlassSelect, type GlassSelectProps } from './liquid-glass/glass-select';
 
 const fieldSizes = { sm: 'h-8', md: 'h-10', lg: 'h-12' };
 
@@ -36,17 +36,11 @@ export function LedgerInput({
   );
 }
 
-type LedgerSelectProps = {
-  label: ReactNode;
+type LedgerSelectProps = Pick<GlassSelectProps, 'label' | 'options' | 'placeholder'> & {
   hideLabel?: boolean;
   value: string;
   onValueChange: (value: string) => void;
-  options: readonly { value: string; label: string }[];
-  placeholder?: string;
-  disabled?: boolean;
-  required?: boolean;
   className?: string;
-  size?: keyof typeof fieldSizes;
 };
 
 export function LedgerSelect({
@@ -56,35 +50,18 @@ export function LedgerSelect({
   onValueChange,
   options,
   placeholder,
-  disabled,
-  required,
-  className = 'w-full',
-  size = 'md',
+  className = '',
 }: LedgerSelectProps) {
-  const id = useId();
-
   return (
-    <div className={`min-w-0 ${className}`}>
-      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 block text-sm font-medium'}>
-        {label}
-      </label>
-      <div className="relative">
-        <select
-          id={id}
-          className={`ledger-field ${fieldSizes[size]} appearance-none pr-9`}
-          value={value}
-          onChange={(event) => onValueChange(event.currentTarget.value)}
-          disabled={disabled}
-          required={required}
-        >
-          {placeholder && <option value="" disabled>{placeholder}</option>}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" />
-      </div>
-    </div>
+    <GlassSelect
+      label={hideLabel ? <span className="sr-only">{label}</span> : label}
+      value={value || null}
+      onValueChange={(next) => onValueChange(next ?? '')}
+      options={options}
+      placeholder={placeholder}
+      disabled={options.length === 0}
+      className={`min-w-0 w-full! [&_button>span]:truncate ${hideLabel ? 'gap-0!' : ''} ${className}`}
+    />
   );
 }
 

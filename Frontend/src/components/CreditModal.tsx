@@ -162,14 +162,14 @@ export function CreditModal() {
                 />
                 <GlassButton
                   type="button"
-                  size="md"
+                  size="lg"
                   icon={showNewPerson ? <X /> : <Plus />}
                   aria-label={showNewPerson ? 'Cancel new person' : 'Add New Person'}
                   aria-expanded={showNewPerson}
                   disabled={creatingPerson}
                   onClick={() => setShowNewPerson((value) => !value)}
                   material="tinted"
-                  className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                  className="w-12 shrink-0 border border-border bg-surface !px-0 text-ink"
                 />
               </div>
 

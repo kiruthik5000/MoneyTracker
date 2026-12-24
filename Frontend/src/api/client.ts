@@ -1,7 +1,7 @@
 import type { StandardErrorResponse } from '../types/api';
+import { API_URL } from './config';
 
 const TOKEN_STORAGE_KEY = 'moneytracker_jwt';
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 export class ApiError extends Error {
   status: number;
@@ -73,7 +73,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${API_URL}${path}`, {
       ...rest,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,

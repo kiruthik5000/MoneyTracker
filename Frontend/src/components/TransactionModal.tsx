@@ -269,14 +269,14 @@ export function TransactionModal() {
                   />
                   <GlassButton
                     type="button"
-                    size="md"
+                    size="lg"
                     icon={showNewGroup ? <X /> : <Plus />}
                     aria-label={showNewGroup ? 'Cancel new group' : 'New Group'}
                     aria-expanded={showNewGroup}
                     disabled={isBusy}
                     onClick={() => setShowNewGroup((value) => !value)}
                     material="tinted"
-                    className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                    className="w-12 shrink-0 border border-border bg-surface !px-0 text-ink"
                   />
                 </div>
 
@@ -336,14 +336,14 @@ export function TransactionModal() {
                   />
                   <GlassButton
                     type="button"
-                    size="md"
+                    size="lg"
                     icon={showNewType ? <X /> : <Plus />}
                     aria-label={showNewType ? 'Cancel new type' : 'New Type'}
                     aria-expanded={showNewType}
                     disabled={isBusy}
                     onClick={() => setShowNewType((value) => !value)}
                     material="tinted"
-                    className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                    className="w-12 shrink-0 border border-border bg-surface !px-0 text-ink"
                   />
                 </div>
 

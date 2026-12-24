@@ -388,7 +388,6 @@ export function TransactionsPage() {
           <LedgerSelect
             label="Sort transactions by"
             hideLabel
-            size="lg"
             value={currentSortKey}
             options={SORT_OPTIONS.map(({ key, label }) => ({ value: key, label }))}
             onValueChange={(key) => {

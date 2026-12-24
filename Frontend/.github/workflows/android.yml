@@ -51,6 +51,8 @@ jobs:
 
       # 7. Build React application
       - name: Build React frontend
+        env:
+          VITE_API_BASE_URL: http://3.25.135.245:8080
         run: pnpm build
 
       # 8. Copy React assets and update Android plugins

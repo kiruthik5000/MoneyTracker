@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import { LedgerSelect } from '@/components/LedgerFields';
+import { SummaryStrip } from '@/components/SummaryStrip';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { creditsApi } from '../api/endpoints';
@@ -132,7 +133,7 @@ export function CreditsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="ledger-stack">
       {error && (
         <div
           role="alert"
@@ -150,89 +151,42 @@ export function CreditsPage() {
         </div>
       )}
 
-      {/* Summary Bar */}
-      <section
-        aria-label="Unsettled Credits Summary"
-        className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7]">
-          <div className="p-6 flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#71717A]">Total Owed To You</span>
-            <div className="text-xl font-semibold text-[#15803D] tabular-nums mt-2">
-              {formatAmount(summary.totalOwedToYou, currency)}
-            </div>
-          </div>
-          <div className="p-6 flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#71717A]">Total Owed By You</span>
-            <div className="text-xl font-semibold text-[#B91C1C] tabular-nums mt-2">
-              {formatAmount(summary.totalOwedByYou, currency)}
-            </div>
-          </div>
-          <div className="p-6 flex flex-col justify-between">
-            <span className="text-xs font-medium text-[#71717A]">Net Balance</span>
-            <div className="text-xl font-semibold text-[#18181B] tabular-nums mt-2">
-              {formatAmount(summary.netBalance, currency, {
-                signed: true,
-                positive: summary.netBalance >= 0,
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
+      <SummaryStrip
+        label="Unsettled credits summary"
+        items={[
+          { label: 'Owed to you', value: formatAmount(summary.totalOwedToYou, currency), tone: 'income' },
+          { label: 'You owe', value: formatAmount(summary.totalOwedByYou, currency), tone: 'expense' },
+          { label: 'Net balance', value: formatAmount(summary.netBalance, currency, { signed: true }) },
+        ]}
+      />
 
-      {/* Filter Controls */}
-      <section
-        aria-label="Filter Controls"
-        className="animate-fade-in-up flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        style={{ animationDelay: '70ms' }}
-      >
-        <GlassTabs
-          aria-label="Filter by credit type"
-          value={typeFilter}
-          size="lg"
-          onValueChange={(value) => {
-            if (value === 'ALL' || value === 'TORECIVE' || value === 'TOPAY') setTypeFilter(value);
-          }}
-          options={[
-            { value: 'ALL', label: 'All' },
-            { value: 'TORECIVE', label: 'To Receive' },
-            { value: 'TOPAY', label: 'To Pay' },
-          ]}
-          className="self-start"
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <GlassSelect
-            label={<span className="sr-only">Filter by person</span>}
-            value={personFilter}
-            onValueChange={(value) => setPersonFilter(value ?? 'ALL')}
+      <section aria-label="Credits and splits ledger" className="ledger-panel overflow-hidden animate-fade-in-up">
+        <div className="ledger-inset grid min-w-0 gap-3 border-b border-border py-4 min-[540px]:grid-cols-[minmax(0,1fr)_minmax(8rem,12rem)] min-[540px]:items-center">
+          <GlassTabs
+            aria-label="Filter by credit type"
+            value={typeFilter}
+            onValueChange={(value) => {
+              if (value === 'ALL' || value === 'TORECIVE' || value === 'TOPAY') setTypeFilter(value);
+            }}
             options={[
-              { value: 'ALL', label: 'All People' },
+              { value: 'ALL', label: 'All' },
+              { value: 'TORECIVE', label: 'To Receive' },
+              { value: 'TOPAY', label: 'To Pay' },
+            ]}
+            className="w-full min-[540px]:w-fit [&_button]:flex-1"
+          />
+          <LedgerSelect
+            label="Filter by person"
+            hideLabel
+            value={personFilter}
+            onValueChange={setPersonFilter}
+            options={[
+              { value: 'ALL', label: 'All people' },
               ...people.map((person) => ({ value: String(person.id), label: person.person })),
             ]}
-            className="w-full gap-0! sm:w-40"
           />
-
-          <GlassButton
-            type="button"
-            size="lg"
-            onClick={() => openCreditModal(null)}
-            material="tinted"
-            className="bg-[#18181B] text-white"
-            icon={<Plus />}
-            iconPosition="start"
-          >
-            Record Credit
-          </GlassButton>
         </div>
-      </section>
 
-      {/* Ledger Table */}
-      <section
-        aria-label="Credits and Splits Ledger"
-        className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden"
-        style={{ animationDelay: '140ms' }}
-      >
         {filteredCredits.length === 0 ? (
           <div className="py-12 px-6 flex flex-col items-center text-center">
             <p className="text-sm font-semibold text-[#18181B]">No credits or splits found</p>
@@ -245,7 +199,7 @@ export function CreditsPage() {
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden overflow-x-auto xl:block">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
@@ -333,15 +287,15 @@ export function CreditsPage() {
             </div>
 
             {/* Mobile List */}
-            <div className="md:hidden divide-y divide-[#E4E4E7]">
+            <div className="divide-y divide-border xl:hidden">
               {filteredCredits.map((row) => {
                 const isReceive = row.creditType === 'TORECIVE';
                 return (
-                  <div key={row.id} className="p-4 flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div key={row.id} className="ledger-inset grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5">
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span
-                          className={`text-sm font-medium truncate ${
+                          className={`text-sm font-semibold [overflow-wrap:anywhere] ${
                             row.settled ? 'text-[#71717A] line-through' : 'text-[#18181B]'
                           }`}
                         >
@@ -356,17 +310,8 @@ export function CreditsPage() {
                         </span>
                       </div>
                       {row.description && (
-                        <p className="text-xs text-[#71717A] mt-0.5 truncate">{row.description}</p>
+                        <p className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{row.description}</p>
                       )}
-                      <div className="flex items-center gap-2 mt-2">
-                        {row.settled ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-[11px] text-[#71717A] line-through">
-                            Settled
-                          </span>
-                        ) : (
-                          renderSettleButton(row)
-                        )}
-                      </div>
                     </div>
 
                     <div className="text-right shrink-0">
@@ -381,9 +326,10 @@ export function CreditsPage() {
                       >
                         {formatAmount(row.amount, currency)}
                       </div>
-                      <div className="mt-2 flex items-center justify-end">
-                        {renderRowActions(row)}
-                      </div>
+                    </div>
+                    <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
+                      {row.settled ? <span className="mr-auto text-xs text-muted">Settled</span> : renderSettleButton(row)}
+                      {renderRowActions(row)}
                     </div>
                   </div>
                 );

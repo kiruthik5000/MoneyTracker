@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+﻿import React, { useEffect, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { Checkbox } from '@/components/liquid-glass/controls/Checkbox';
@@ -135,10 +135,10 @@ export function CreditModal() {
         if (!open) closeCreditModal();
       }}
     >
-      <GlassDialogContent>
+      <GlassDialogContent className="w-[min(30rem,calc(100%-1.5rem))]!">
         <GlassDialogTitle>{editingCredit ? 'Edit Credit' : 'Record Credit'}</GlassDialogTitle>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-col" noValidate>
-          <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1 pb-1">
+          <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2">
             <GlassTabs
               aria-label="Credit Direction"
               value={creditType}
@@ -147,30 +147,30 @@ export function CreditModal() {
                 { value: 'TORECIVE', label: 'To Receive' },
                 { value: 'TOPAY', label: 'To Pay' },
               ]}
-              className="w-full"
+              className="w-full [&_button]:flex-1"
             />
 
             <div>
-              <div className="relative pt-2">
+              <div className="flex items-end gap-2">
                 <LedgerSelect
                   label={<span className="text-xs">Person <span aria-hidden="true">*</span></span>}
                   value={personId}
                   onValueChange={setPersonId}
                   placeholder={people.length === 0 ? 'No people added yet' : 'Select person'}
                   options={people.map(({ id, person }) => ({ value: String(id), label: person }))}
-                  className="w-full"
+                  className="min-w-0 flex-1"
                 />
                 <GlassButton
                   type="button"
-                  size="sm"
-                  icon={showNewPerson ? undefined : <Plus />}
+                  size="md"
+                  icon={showNewPerson ? <X /> : <Plus />}
+                  aria-label={showNewPerson ? 'Cancel new person' : 'Add New Person'}
                   aria-expanded={showNewPerson}
                   disabled={creatingPerson}
                   onClick={() => setShowNewPerson((value) => !value)}
-                  className="absolute! top-0 right-0"
-                >
-                  {showNewPerson ? 'Cancel' : 'Add New Person'}
-                </GlassButton>
+                  material="tinted"
+                  className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                />
               </div>
 
               {showNewPerson && (
@@ -209,7 +209,7 @@ export function CreditModal() {
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 placeholder="0.00"
-                start={<span aria-hidden="true">{symbol}</span>}
+                prefix={symbol}
                 required
                 className="w-full tabular-nums"
               />

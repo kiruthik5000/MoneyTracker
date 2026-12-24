@@ -8,6 +8,7 @@ import {
   Users,
   Settings,
   LogOut,
+  Plus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
@@ -18,7 +19,7 @@ import { GlassButton } from './liquid-glass/glass-button';
 import { GlassTabBar, GlassTabBarPanel } from './liquid-glass/glass-tab-bar';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard },
+  { to: '/', label: 'Overview', shortLabel: 'Home', icon: LayoutDashboard },
   { to: '/transactions', label: 'Transactions', shortLabel: 'Ledger', icon: ReceiptText },
   { to: '/analytics', label: 'Analytics', shortLabel: 'Analytics', icon: BarChart3 },
   { to: '/credits', label: 'Credits & Splits', shortLabel: 'Credits', icon: GitFork },
@@ -44,16 +45,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const pageTitle = activeItem.to === '/settings' ? 'Account Settings' : activeItem.label;
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-border bg-surface px-3 py-6 lg:flex">
-        <div className="px-3">
+    <div className="min-h-dvh overflow-x-clip bg-canvas text-ink">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-border bg-surface px-4 pt-6 pb-5 lg:flex">
+        <div className="px-2 pb-5">
           <div className="text-lg font-bold tracking-tight">MoneyTracker</div>
           <div className="mt-0.5 text-xs font-semibold tracking-wider text-muted uppercase">
             {currency} Ledger
           </div>
         </div>
 
-        <nav aria-label="Main navigation" className="mt-8 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+        <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-2 pb-3">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
             const active = activeItem.to === to;
             return (
@@ -64,7 +65,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 material="tinted"
                 icon={<Icon />}
                 iconPosition="start"
-                className={`w-full !justify-start !px-3 !text-[13px] border ${active
+                className={`w-full shrink-0 !justify-start !px-3 !text-[13px] border ${active
                   ? 'border-ink bg-ink text-white'
                   : 'border-border bg-white text-ink hover:bg-zinc-100'}`}
               >
@@ -95,21 +96,21 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex min-h-dvh flex-col pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12 lg:pl-[220px]">
-        <header className="sticky top-0 z-20 border-b border-border bg-canvas pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+      <div className="flex min-h-dvh min-w-0 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 lg:pl-[220px]">
+        <header className="relative z-20 border-b border-border bg-surface pt-[env(safe-area-inset-top)] lg:sticky lg:top-0">
+          <div className="ledger-frame grid items-center gap-3 pt-4 pb-3.5 sm:flex sm:min-h-[4.75rem] sm:justify-between sm:gap-4 sm:py-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{pageTitle}</h1>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{pageTitle}</h1>
               <span className="shrink-0 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-muted">
                 {currency}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <GlassButton material="tinted" className="border border-border bg-white !px-3 text-ink sm:!px-5" onClick={() => openCreditModal(null)}>
-                + Add Credit
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-center gap-2 sm:flex sm:shrink-0">
+              <GlassButton aria-label="Add Credit" icon={<Plus />} iconPosition="start" material="tinted" className="min-w-0 border border-border bg-white !px-2 text-ink sm:!px-4" onClick={() => openCreditModal(null)}>
+                Add Credit
               </GlassButton>
-              <GlassButton material="tinted" className="bg-ink !px-3 text-white sm:!px-5" onClick={() => openTransactionModal(null)}>
-                + Log Transaction
+              <GlassButton aria-label="Log Transaction" icon={<Plus />} iconPosition="start" material="tinted" className="min-w-0 bg-ink !px-2 text-white sm:!px-4" onClick={() => openTransactionModal(null)}>
+                Log Transaction
               </GlassButton>
             </div>
           </div>
@@ -117,7 +118,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
         <GlassTabBar
           aria-label="Mobile navigation"
-          className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-[calc(100%-1rem)] max-w-lg [--tab-bar-accent:var(--color-ink)] lg:hidden"
+          className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-[calc(100%-1.5rem)] max-w-lg [--tab-bar-accent:var(--color-ink)] lg:hidden"
           style={{ width: undefined }}
           items={MOBILE_ITEMS}
           value={activeItem.to}
@@ -126,7 +127,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           {NAV_ITEMS.map(({ to }) => (
             <GlassTabBarPanel key={to} value={to} className="min-w-0 flex-1">
               {to === activeItem.to && (
-                <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+                <main className="ledger-frame py-4 sm:py-6 xl:py-7">{children}</main>
               )}
             </GlassTabBarPanel>
           ))}

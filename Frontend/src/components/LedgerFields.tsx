@@ -1,49 +1,93 @@
-import type { ComponentProps } from 'react';
-import { GlassInput, type GlassInputProps } from './liquid-glass/glass-input';
-import { GlassLayer } from './liquid-glass/glass-layer';
-import { GlassSelect, type GlassSelectProps } from './liquid-glass/glass-select';
+﻿import { useId, type ComponentProps, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+
+const fieldSizes = { sm: 'h-8', md: 'h-10', lg: 'h-12' };
+
+type LedgerInputProps = Omit<ComponentProps<'input'>, 'size' | 'prefix'> & {
+  size?: keyof typeof fieldSizes;
+  prefix?: ReactNode;
+  onValueChange?: (value: string) => void;
+};
 
 export function LedgerInput({
   className = 'w-full',
-  clearable = false,
-  ...props
-}: GlassInputProps) {
-  return (
-    <GlassInput
-      material="tinted"
-      className={`border border-border bg-white text-ink has-[input:focus-visible]:outline-2 ${className}`}
-      clearable={clearable}
-      {...props}
-    />
-  );
-}
-
-type LedgerSelectProps = Omit<GlassSelectProps, 'onValueChange'> & {
-  onValueChange: (value: string) => void;
-};
-
-export function LedgerSelect({
-  className = 'w-full',
+  size = 'md',
+  prefix,
+  onChange,
   onValueChange,
   ...props
-}: LedgerSelectProps) {
+}: LedgerInputProps) {
   return (
-    <GlassSelect
-      className={className}
-      onValueChange={(value) => onValueChange(value ?? '')}
-      {...props}
-    />
-  );
-}
-
-export function LedgerTextarea(props: Omit<ComponentProps<'textarea'>, 'className'>) {
-  return (
-    <div data-glass-host className="relative rounded-2xl border border-border bg-surface focus-within:outline-2 focus-within:outline-ink">
-      <GlassLayer material="tinted" swell={false} />
-      <textarea
-        className="relative block w-full resize-y rounded-2xl bg-transparent px-4 py-2.5 text-sm outline-none"
+    <div className={`relative min-w-0 ${className}`}>
+      {prefix && (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">
+          {prefix}
+        </span>
+      )}
+      <input
+        className={`ledger-field ${fieldSizes[size]} ${prefix ? 'pl-9' : ''}`}
+        onChange={(event) => {
+          onChange?.(event);
+          onValueChange?.(event.currentTarget.value);
+        }}
         {...props}
       />
     </div>
   );
+}
+
+type LedgerSelectProps = {
+  label: ReactNode;
+  hideLabel?: boolean;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: readonly { value: string; label: string }[];
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
+  size?: keyof typeof fieldSizes;
+};
+
+export function LedgerSelect({
+  label,
+  hideLabel,
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  disabled,
+  required,
+  className = 'w-full',
+  size = 'md',
+}: LedgerSelectProps) {
+  const id = useId();
+
+  return (
+    <div className={`min-w-0 ${className}`}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 block text-sm font-medium'}>
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          className={`ledger-field ${fieldSizes[size]} appearance-none pr-9`}
+          value={value}
+          onChange={(event) => onValueChange(event.currentTarget.value)}
+          disabled={disabled}
+          required={required}
+        >
+          {placeholder && <option value="" disabled>{placeholder}</option>}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted" />
+      </div>
+    </div>
+  );
+}
+
+export function LedgerTextarea({ className = '', ...props }: ComponentProps<'textarea'>) {
+  return <textarea className={`ledger-field min-h-20 resize-y py-2.5 ${className}`} {...props} />;
 }

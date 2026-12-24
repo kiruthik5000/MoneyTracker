@@ -72,9 +72,9 @@ export function AnalyticsGroupPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="ledger-stack">
+      <div className="ledger-panel ledger-inset grid gap-4 py-4">
+        <div>
           <GlassButton
             asChild
             material="tinted"
@@ -84,23 +84,22 @@ export function AnalyticsGroupPage() {
           >
             <Link to="/analytics">Back to Analytics</Link>
           </GlassButton>
-          <div className="flex items-center gap-2.5">
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="size-2 rounded-full shrink-0"
               style={{ backgroundColor: groupColor }}
             />
-            <h1 className="text-lg font-semibold text-[#18181B]">{groupName}</h1>
+            <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{groupName}</h2>
           </div>
-        </div>
-
-        <div className="flex items-center gap-4 text-xs tabular-nums">
-          <span className="text-[#71717A]">
-            {groupTransactions.length}{' '}
-            {groupTransactions.length === 1 ? 'transaction' : 'transactions'}
-          </span>
-          <span className="font-semibold text-[#B91C1C] text-sm">
-            -{formatAmount(totalSpend, currency)}
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+            <span className="text-muted">
+              {groupTransactions.length}{' '}
+              {groupTransactions.length === 1 ? 'transaction' : 'transactions'}
+            </span>
+            <span className="text-sm font-semibold text-expense">-{formatAmount(totalSpend, currency)}</span>
+          </div>
         </div>
       </div>
 
@@ -110,15 +109,15 @@ export function AnalyticsGroupPage() {
         </div>
       )}
 
-      <div className="bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden">
+      <div className="ledger-panel overflow-hidden">
         {groupTransactions.length === 0 ? (
           <div className="py-16 px-6 text-center text-xs text-[#71717A]">
             No expense transactions found for this group in the selected date range.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
+            <table className="block w-full border-collapse text-left sm:table">
+              <thead className="sr-only sm:not-sr-only sm:table-header-group">
                 <tr className="border-b border-[#E4E4E7] text-[11px] uppercase tracking-wider text-[#71717A]">
                   <th className="py-3.5 px-6 font-medium">Date</th>
                   <th className="py-3.5 px-4 font-medium">Description</th>
@@ -126,23 +125,23 @@ export function AnalyticsGroupPage() {
                   <th className="py-3.5 px-6 font-medium text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E4E7] text-xs">
+              <tbody className="block divide-y divide-border text-xs sm:table-row-group">
                 {groupTransactions.map((tx) => {
                   const dateKey = toLocalDateKey(tx.createdAt);
                   return (
-                    <tr key={tx.id} className="hover:bg-[#FAFAFA] transition-colors">
-                      <td className="py-3.5 px-6 text-[#71717A] tabular-nums whitespace-nowrap">
+                    <tr key={tx.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 px-4 py-3.5 hover:bg-canvas sm:table-row sm:p-0">
+                      <td className="col-start-1 row-start-2 text-muted tabular-nums whitespace-nowrap sm:px-6 sm:py-3.5">
                         {dateKey ? formatShortMonthDay(dateKey) : '—'}
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-[#18181B]">
-                        {tx.description || tx.expenseTypeName}
+                      <td className="col-start-1 row-start-1 text-sm font-medium [overflow-wrap:anywhere] sm:px-4 sm:py-3.5">
+                        {tx.description || tx.name}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="col-start-2 row-start-2 text-right sm:px-4 sm:py-3.5 sm:text-left">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F4F4F5] text-[#18181B] text-[11px] font-medium">
                           {tx.expenseTypeName}
                         </span>
                       </td>
-                      <td className="py-3.5 px-6 text-right font-semibold text-[#B91C1C] tabular-nums whitespace-nowrap">
+                      <td className="col-start-2 row-start-1 text-right text-sm font-semibold text-expense tabular-nums whitespace-nowrap sm:px-6 sm:py-3.5">
                         -{formatAmount(tx.amount, currency)}
                       </td>
                     </tr>

@@ -4,9 +4,8 @@ import { Pencil, Search, Trash2, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { LedgerInput } from '@/components/LedgerFields';
+import { LedgerInput, LedgerSelect } from '@/components/LedgerFields';
 import { GlassMenu, GlassMenuCheckboxItem, GlassMenuContent, GlassMenuItem, GlassMenuTrigger } from '@/components/liquid-glass/glass-menu';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { transactionsApi } from '../api/endpoints';
@@ -358,15 +357,16 @@ export function TransactionsPage() {
   const endItem = Math.min((page + 1) * PAGE_SIZE, totalElements);
 
   return (
-    <div className="space-y-4 pb-8">
+    <div className="ledger-stack">
       <section
         aria-label="Transaction filters"
-        className="space-y-4 rounded-3xl border border-[#E4E4E7] bg-white p-4"
+        className="ledger-panel ledger-inset space-y-4 py-4"
       >
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid min-w-0 items-center gap-3 xl:grid-cols-[auto_minmax(0,1fr)_11rem]">
           <GlassTabs
             aria-label="Transaction type"
             size="lg"
+            className="w-full sm:w-fit [&_button]:flex-1"
             options={TRANSACTION_TYPES}
             value={activeType}
             onValueChange={(type) => updateParams((next) => {
@@ -377,19 +377,18 @@ export function TransactionsPage() {
 
           <LedgerInput
             aria-label="Search transactions by name or description"
-            clearable
-            clearLabel="Clear search"
+            type="search"
             size="lg"
             value={searchInput}
             onValueChange={setSearchInput}
             placeholder="Search name or description"
-            start={<Search className="size-4" aria-hidden="true" />}
-            className="w-full min-w-0 sm:w-auto sm:flex-1"
+            prefix={<Search className="size-4" />}
           />
 
-          <GlassSelect
-            label={<span className="sr-only">Sort transactions by</span>}
-            className="w-full gap-0! sm:w-52"
+          <LedgerSelect
+            label="Sort transactions by"
+            hideLabel
+            size="lg"
             value={currentSortKey}
             options={SORT_OPTIONS.map(({ key, label }) => ({ value: key, label }))}
             onValueChange={(key) => {
@@ -403,9 +402,10 @@ export function TransactionsPage() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] pt-4">
+        <div className="grid items-end gap-2.5 border-t border-border pt-4 md:grid-cols-[minmax(0,20.5rem)_minmax(0,1fr)]">
           <form
-            className="flex flex-wrap items-end gap-2"
+            id="transaction-dates"
+            className="grid min-w-0 grid-cols-2 gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               handleApplyDates();
@@ -419,8 +419,6 @@ export function TransactionsPage() {
                 size="lg"
                 value={draftFrom}
                 onValueChange={setDraftFrom}
-                className="w-36"
-                inputClassName="tabular-nums"
               />
             </div>
             <div className="min-w-0">
@@ -431,24 +429,24 @@ export function TransactionsPage() {
                 size="lg"
                 value={draftTo}
                 onValueChange={setDraftTo}
-                className="w-36"
-                inputClassName="tabular-nums"
               />
             </div>
-            <GlassButton size="lg" type="submit" material="tinted" className="bg-[#18181B] text-white">
-              Apply
-            </GlassButton>
-            {(startDate || endDate || draftFrom || draftTo) && (
-              <GlassButton size="lg" type="button" material="tinted" onClick={handleResetDates}>
-                Reset
-              </GlassButton>
-            )}
           </form>
 
-          <div className="self-end">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <GlassButton size="lg" type="submit" form="transaction-dates" material="tinted" className="bg-ink !px-3 text-white sm:!px-5">
+                Apply dates
+              </GlassButton>
+              {(startDate || endDate || draftFrom || draftTo) && (
+                <GlassButton size="lg" type="button" material="tinted" className="border border-border bg-surface !px-3 text-ink" onClick={handleResetDates}>
+                  Reset
+                </GlassButton>
+              )}
+            </div>
             <GlassMenu>
-              <GlassMenuTrigger>
-                {activeType === 'INCOME' ? 'Income Tags' : 'Filter by Tags'}
+              <GlassMenuTrigger aria-label="Filter by tags" className="justify-center border-border bg-surface !px-3 sm:!px-5">
+                {activeType === 'INCOME' ? 'Income tags' : 'Tags'}
                 {selectedTagIds.length > 0 && (
                   <span className="tabular-nums">({selectedTagIds.length})</span>
                 )}
@@ -504,7 +502,7 @@ export function TransactionsPage() {
       {loading && !pageData ? (
         <LoadingScreen fullScreen={false} message="Loading transactions..." />
       ) : content.length === 0 ? (
-        <div className="bg-white border border-[#E4E4E7] rounded-3xl p-10 text-center space-y-3">
+        <div className="ledger-panel ledger-inset space-y-3 py-10 text-center">
           <p className="text-sm font-medium text-[#18181B]">No transactions found</p>
           <p className="text-xs text-[#71717A]">
             Try adjusting your filters or log a new transaction.
@@ -528,7 +526,7 @@ export function TransactionsPage() {
       ) : sortBy === 'createdAt' ? (
         /* DAILY GROUPED LEDGER */
         <div
-          className={`space-y-4 transition-opacity duration-200 ${
+          className={`grid gap-3 transition-opacity duration-200 sm:gap-4 ${
             loading ? 'opacity-60 pointer-events-none' : 'opacity-100'
           }`}
         >
@@ -536,10 +534,10 @@ export function TransactionsPage() {
             <div
               key={group.dateKey}
               style={{ animationDelay: `${Math.min(idx * 40, 200)}ms` }}
-              className="bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
+              className="ledger-panel overflow-hidden animate-fade-in-up"
             >
               {/* Day Section Header */}
-              <div className="flex items-center justify-between px-5 py-3 border-b border-[#E4E4E7] bg-[#FAFAFA]">
+              <div className="ledger-inset flex items-center justify-between gap-3 border-b border-border bg-canvas py-3">
                 <span className="text-xs font-semibold uppercase tracking-wider tabular-nums text-[#18181B]">
                   {formatDayHeaderShort(group.dateKey)}
                 </span>
@@ -565,7 +563,7 @@ export function TransactionsPage() {
       ) : (
         /* FLAT SORTED TABLE (when sortBy is amount or name) */
         <div
-          className={`bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up transition-opacity duration-200 ${
+          className={`ledger-panel overflow-hidden animate-fade-in-up transition-opacity duration-200 ${
             loading ? 'opacity-60 pointer-events-none' : 'opacity-100'
           }`}
         >
@@ -576,7 +574,7 @@ export function TransactionsPage() {
       )}
 
       {/* 3. PAGINATION FOOTER */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E4E4E7] rounded-3xl px-5 py-3">
+      <div className="ledger-panel ledger-inset flex flex-wrap items-center justify-between gap-3 py-3">
         <span className="text-xs text-[#71717A] tabular-nums">
           {totalElements === 0
             ? 'Showing 0 transactions'

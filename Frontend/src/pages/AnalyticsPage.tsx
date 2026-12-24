@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -19,6 +19,7 @@ import {
 } from '../utils/format';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { LedgerInput } from '../components/LedgerFields';
+import { SummaryStrip } from '../components/SummaryStrip';
 import type { CreditResponse, TransactionResponse } from '../types/api';
 
 type RangePreset = '7d' | '30d' | '90d' | 'all' | 'custom';
@@ -337,7 +338,7 @@ export function AnalyticsPage() {
   const labelStep = dailySeries.length > 36 ? 7 : dailySeries.length > 14 ? 4 : dailySeries.length > 8 ? 2 : 1;
 
   return (
-    <div className="min-w-0 space-y-6 overflow-x-clip [overflow-clip-margin:4px]">
+    <div className="ledger-stack">
       {error && (
         <div
           role="alert"
@@ -359,30 +360,22 @@ export function AnalyticsPage() {
       {/* Top Controls */}
       <section
         aria-label="Analytics Controls"
-        className="flex min-w-0 flex-col gap-3 rounded-3xl border border-border bg-white px-3 py-3.5 sm:px-5 animate-fade-in-up"
+        className="ledger-panel ledger-inset grid min-w-0 gap-3 py-4 animate-fade-in-up"
       >
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-            Reporting Window
-          </span>
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-[11px] font-medium text-[#18181B] tabular-nums">
-            {currency}
-          </span>
-        </div>
+        <h2 className="text-sm font-semibold">Reporting period</h2>
 
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-          <div className="min-w-0 max-w-full overflow-x-auto">
+        <div className="grid min-w-0 items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div className="min-w-0 max-w-full">
             <GlassTabs
               aria-label="Reporting Window"
-              size="sm"
               value={preset}
               onValueChange={selectPreset}
               options={reportingWindows}
-              className="tabular-nums"
+              className="w-full tabular-nums sm:w-fit [&_button]:flex-1 [&_button]:!px-2 sm:[&_button]:!px-3"
             />
           </div>
 
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2 sm:w-80">
+          <div className="grid min-w-0 grid-cols-2 gap-2">
             <div className="min-w-0 space-y-1">
               <label htmlFor="an-from" className="text-xs font-medium text-muted">From</label>
               <LedgerInput
@@ -413,46 +406,21 @@ export function AnalyticsPage() {
         </div>
       </section>
 
-      {/* Row 1: 4 Compact KPI Stat Cards */}
-      <section
-        aria-label="Analytics KPIs"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-fade-in-up"
-        style={{ animationDelay: '60ms' }}
-      >
-        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
-          <span className="text-xs font-medium text-[#71717A]">Total Income</span>
-          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#15803D]">
-            {formatAmount(kpis.totalIncome, currency)}
-          </span>
-        </div>
-
-        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
-          <span className="text-xs font-medium text-[#71717A]">Total Expense</span>
-          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#B91C1C]">
-            {formatAmount(kpis.totalExpense, currency)}
-          </span>
-        </div>
-
-        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
-          <span className="text-xs font-medium text-[#71717A]">Savings Rate</span>
-          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#18181B]">
-            {kpis.savingsRate.toFixed(1)}%
-          </span>
-        </div>
-
-        <div className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl p-3 sm:p-5 flex flex-col justify-between gap-2">
-          <span className="text-xs font-medium text-[#71717A]">Avg. Daily Spend</span>
-          <span className="break-words text-base sm:text-2xl font-semibold tabular-nums text-[#18181B]">
-            {formatAmount(kpis.avgDailySpend, currency)}
-          </span>
-        </div>
-      </section>
+      <SummaryStrip
+        label="Analytics KPIs"
+        items={[
+          { label: 'Total income', value: formatAmount(kpis.totalIncome, currency), tone: 'income' },
+          { label: 'Total expense', value: formatAmount(kpis.totalExpense, currency), tone: 'expense' },
+          { label: 'Savings rate', value: kpis.savingsRate.toFixed(1) + '%' },
+          { label: 'Avg. daily spend', value: formatAmount(kpis.avgDailySpend, currency) },
+        ]}
+      />
 
       {/* Row 2: Daily Cashflow (60%) & Spend by Expense Group (40%) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section className="grid min-w-0 items-stretch gap-4 sm:gap-5 xl:grid-cols-12 xl:gap-6">
         {/* Left: Daily Cashflow Bar Chart */}
         <div
-          className="min-w-0 lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
+          className="min-w-0 xl:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
           style={{ animationDelay: '120ms' }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
@@ -589,7 +557,7 @@ export function AnalyticsPage() {
 
         {/* Right: Spend by Expense Group */}
         <div
-          className="min-w-0 lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
+          className="min-w-0 xl:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex flex-col animate-fade-in-up"
           style={{ animationDelay: '160ms' }}
         >
           <div className="mb-5">
@@ -652,7 +620,7 @@ export function AnalyticsPage() {
       </section>
 
       {/* Row 3: Spend by Tag & Unsettled Credits by Person */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <section className="grid min-w-0 items-start gap-4 sm:gap-5 xl:grid-cols-2 xl:gap-6">
         {/* Left: Spend by Tag (Expense Types) */}
         <div
           className="min-w-0 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"

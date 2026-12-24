@@ -47,20 +47,21 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[420px] animate-fade-in-up space-y-4 py-4 sm:py-8">
-      <section className="rounded-3xl border border-border bg-surface p-6 sm:p-8">
-        <h2 className="mb-6 font-semibold">Profile &amp; Preferences</h2>
+    <div className="ledger-stack mx-auto max-w-[420px] animate-fade-in-up">
+      <section className="ledger-panel p-5 sm:p-7">
+        <h2 className="mb-5 text-lg font-semibold tracking-tight">Profile &amp; Preferences</h2>
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <label htmlFor="settings-name" className="block text-sm font-medium">Name</label>
-            <LedgerInput id="settings-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <LedgerInput id="settings-name" size="lg" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
             <label htmlFor="settings-email" className="block text-sm font-medium">Email</label>
-            <LedgerInput id="settings-email" type="email" value={user?.email || ''} readOnly disabled />
+            <LedgerInput id="settings-email" size="lg" type="email" value={user?.email || ''} readOnly />
           </div>
           <LedgerSelect
             label="Default Currency"
+            size="lg"
             value={defaultCurrency}
             onValueChange={setDefaultCurrency}
             options={SUPPORTED_CURRENCIES.map(({ code, label }) => ({ value: code, label }))}
@@ -72,7 +73,7 @@ export function SettingsPage() {
         </form>
       </section>
 
-      <section className="flex items-center justify-between gap-3 rounded-3xl border border-border bg-surface px-6 py-4">
+      <section className="ledger-panel ledger-inset flex flex-wrap items-center justify-between gap-3 py-4">
         <p className="text-xs text-muted">
           Member since <span className="font-medium text-ink tabular-nums">{formatShortDate(user?.createdAt)}</span>
         </p>

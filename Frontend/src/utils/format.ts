@@ -105,11 +105,6 @@ export function formatTimeOnly(iso?: string): string {
   });
 }
 
-export function formatIsoDate(iso?: string): string {
-  if (!iso) return '—';
-  return toLocalDateKey(iso) || '—';
-}
-
 export function formatShortDate(iso?: string): string {
   if (!iso) return '—';
   const date = new Date(iso);

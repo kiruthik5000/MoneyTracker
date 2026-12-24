@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+﻿import React, { useEffect, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import {
@@ -205,10 +205,10 @@ export function TransactionModal() {
         if (!open) closeTransactionModal();
       }}
     >
-      <GlassDialogContent>
+      <GlassDialogContent className="w-[min(36rem,calc(100%-1.5rem))]!">
         <GlassDialogTitle>{editingTransaction ? 'Edit Transaction' : 'Log Transaction'}</GlassDialogTitle>
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-col" noValidate>
-          <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1 pb-1">
+          <div className="-mx-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-2">
             <GlassTabs
               aria-label="Transaction Type"
               value={transactionType}
@@ -217,65 +217,67 @@ export function TransactionModal() {
                 { value: 'INCOME', label: 'Income' },
                 { value: 'EXPENSE', label: 'Expense' },
               ]}
-              className="w-full"
+              className="w-full [&_button]:flex-1"
             />
 
-            <div>
-              <label htmlFor="tx-name" className="mb-1.5 block text-xs font-medium">
-                Transaction Name <span aria-hidden="true">*</span>
-              </label>
-              <LedgerInput
-                id="tx-name"
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="e.g., Weekly Groceries"
-                required
-                className="w-full"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="tx-amount" className="mb-1.5 block text-xs font-medium">
-                Amount ({currency}) <span aria-hidden="true">*</span>
-              </label>
-              <LedgerInput
-                id="tx-amount"
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder="0.00"
-                start={<span aria-hidden="true">{symbol}</span>}
-                required
-                className="w-full tabular-nums"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]">
               <div className="min-w-0">
-                <div className="relative pt-2">
+                <label htmlFor="tx-name" className="mb-1.5 block text-xs font-medium">
+                  Transaction Name <span aria-hidden="true">*</span>
+                </label>
+                <LedgerInput
+                  id="tx-name"
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="e.g., Weekly Groceries"
+                  required
+                  className="w-full"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="tx-amount" className="mb-1.5 block text-xs font-medium">
+                  Amount ({currency}) <span aria-hidden="true">*</span>
+                </label>
+                <LedgerInput
+                  id="tx-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  placeholder="0.00"
+                  prefix={symbol}
+                  required
+                  className="w-full tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <div className="flex items-end gap-2">
                   <LedgerSelect
                     label={<span className="text-xs">{groupLabel} <span aria-hidden="true">*</span></span>}
                     value={expenseGroupId}
                     onValueChange={setExpenseGroupId}
                     options={expenseGroups.map(({ id, groupName }) => ({ value: String(id), label: groupName }))}
                     placeholder={expenseGroups.length === 0 ? 'No groups yet' : 'Select group'}
-                    className="w-full"
+                    className="min-w-0 flex-1"
                   />
                   <GlassButton
                     type="button"
-                    size="sm"
-                    icon={showNewGroup ? undefined : <Plus />}
+                    size="md"
+                    icon={showNewGroup ? <X /> : <Plus />}
+                    aria-label={showNewGroup ? 'Cancel new group' : 'New Group'}
                     aria-expanded={showNewGroup}
                     disabled={isBusy}
                     onClick={() => setShowNewGroup((value) => !value)}
-                    className="absolute! top-0 right-0"
-                  >
-                    {showNewGroup ? 'Cancel' : 'New Group'}
-                  </GlassButton>
+                    material="tinted"
+                    className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                  />
                 </div>
 
                 {showNewGroup && (
@@ -323,26 +325,26 @@ export function TransactionModal() {
               </div>
 
               <div className="min-w-0">
-                <div className="relative pt-2">
+                <div className="flex items-end gap-2">
                   <LedgerSelect
                     label={<span className="text-xs">{typeLabel} <span aria-hidden="true">*</span></span>}
                     value={expenseTypeId}
                     onValueChange={setExpenseTypeId}
                     options={expenseTypes.map(({ id, tagName }) => ({ value: String(id), label: tagName }))}
                     placeholder={expenseTypes.length === 0 ? 'No types yet' : 'Select type'}
-                    className="w-full"
+                    className="min-w-0 flex-1"
                   />
                   <GlassButton
                     type="button"
-                    size="sm"
-                    icon={showNewType ? undefined : <Plus />}
+                    size="md"
+                    icon={showNewType ? <X /> : <Plus />}
+                    aria-label={showNewType ? 'Cancel new type' : 'New Type'}
                     aria-expanded={showNewType}
                     disabled={isBusy}
                     onClick={() => setShowNewType((value) => !value)}
-                    className="absolute! top-0 right-0"
-                  >
-                    {showNewType ? 'Cancel' : 'New Type'}
-                  </GlassButton>
+                    material="tinted"
+                    className="w-10 shrink-0 border border-border bg-surface !px-0 text-ink"
+                  />
                 </div>
 
                 {showNewType && (
@@ -369,7 +371,7 @@ export function TransactionModal() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
               <div className="min-w-0">
                 <label htmlFor="tx-date" className="mb-1.5 block text-xs font-medium">Date</label>
                 <LedgerInput

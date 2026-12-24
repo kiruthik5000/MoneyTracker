@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useAuth } from '../context/AuthContext';
 import { useLedger } from '../context/LedgerContext';
 import { creditsApi, transactionsApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
-import { formatAmount, formatIsoDate, sortByNewest } from '../utils/format';
+import { formatAmount, formatShortDate, sortByNewest } from '../utils/format';
+import { SummaryStrip } from '../components/SummaryStrip';
 import { LoadingScreen } from '../components/LoadingScreen';
 import type {
   CreditResponse,
@@ -87,284 +88,131 @@ export function OverviewPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="ledger-stack">
       {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-3 text-xs text-ink"
-        >
+        <div role="alert" className="ledger-panel ledger-inset flex items-center justify-between gap-3 py-3 text-sm">
           <span>{error}</span>
           <GlassButton
-            type="button"
             size="sm"
             material="tinted"
             onClick={fetchDashboard}
-            className="shrink-0 border border-border bg-white text-ink"
+            className="shrink-0 border border-border bg-surface text-ink"
           >
             Retry
           </GlassButton>
         </div>
       )}
 
-      {/* Summary Strips */}
-      <section aria-label="Financial Summary" className="flex flex-col gap-4">
-        {/* Cashflow Summary */}
-        <div className="animate-fade-in-up" style={{ animationDelay: '40ms' }}>
-          <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              Cashflow Summary
-            </h2>
-            <span className="text-xs text-[#71717A] tabular-nums">All-time Ledger</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7]">
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">Total Income</span>
-              <span className="text-xl font-semibold tabular-nums text-[#15803D]">
-                {formatAmount(txSummary.totalIncome, currency)}
-              </span>
-            </div>
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">Total Expense</span>
-              <span className="text-xl font-semibold tabular-nums text-[#B91C1C]">
-                {formatAmount(txSummary.totalExpense, currency)}
-              </span>
-            </div>
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">Net Balance</span>
-              <span className="text-xl font-semibold tabular-nums text-[#18181B]">
-                {formatAmount(txSummary.netBalance, currency, {
-                  signed: true,
-                  positive: txSummary.netBalance >= 0,
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
+      <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-2 xl:gap-6">
+        <SummaryStrip
+          label="Cashflow summary"
+          title="Cashflow"
+          items={[
+            { label: 'Income', value: formatAmount(txSummary.totalIncome, currency), tone: 'income' },
+            { label: 'Expenses', value: formatAmount(txSummary.totalExpense, currency), tone: 'expense' },
+            { label: 'Net balance', value: formatAmount(txSummary.netBalance, currency, { signed: true }) },
+          ]}
+        />
+        <SummaryStrip
+          label="Open credits summary"
+          title="Open credits"
+          items={[
+            { label: 'To receive', value: formatAmount(creditSummary.totalOwedToYou, currency), tone: 'income' },
+            { label: 'To pay', value: formatAmount(creditSummary.totalOwedByYou, currency), tone: 'expense' },
+            { label: 'Net position', value: formatAmount(creditSummary.netBalance, currency, { signed: true }) },
+          ]}
+        />
+      </div>
 
-        {/* Credits Summary (Unsettled) */}
-        <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-          <div className="flex items-center justify-between mb-2 px-1">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-              Credits Summary (Unsettled)
-            </h2>
-            <span className="text-xs text-[#71717A] tabular-nums">Open Splits</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden divide-y md:divide-y-0 md:divide-x divide-[#E4E4E7]">
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">To Receive</span>
-              <span className="text-xl font-semibold tabular-nums text-[#15803D]">
-                {formatAmount(creditSummary.totalOwedToYou, currency)}
-              </span>
-            </div>
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">To Pay</span>
-              <span className="text-xl font-semibold tabular-nums text-[#B91C1C]">
-                {formatAmount(creditSummary.totalOwedByYou, currency)}
-              </span>
-            </div>
-            <div className="p-5 flex flex-col gap-1.5 hover:bg-[#FAFAFA] transition-colors">
-              <span className="text-xs font-medium text-[#71717A]">Net Credit Position</span>
-              <span className="text-xl font-semibold tabular-nums text-[#18181B]">
-                {formatAmount(creditSummary.netBalance, currency, {
-                  signed: true,
-                  positive: creditSummary.netBalance >= 0,
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content Split: Two Clean Ledger Tables */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Recent Transactions */}
-        <div
-          className="min-w-0 lg:col-span-7 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
-          style={{ animationDelay: '160ms' }}
-        >
-          <div className="px-4 py-3 sm:px-5 border-b border-[#E4E4E7] flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#18181B]">Recent Transactions</h2>
-            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-white text-ink">
-              <Link to="/transactions">View All</Link>
+      <div className="grid min-w-0 items-start gap-4 sm:gap-5 xl:grid-cols-2 xl:gap-6">
+        <section aria-labelledby="recent-transactions" className="ledger-panel overflow-hidden animate-fade-in-up">
+          <div className="ledger-panel-heading">
+            <h2 id="recent-transactions" className="font-semibold">Recent transactions</h2>
+            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-surface text-ink">
+              <Link to="/transactions">View all</Link>
             </GlassButton>
           </div>
 
           {recentTransactions.length === 0 ? (
-            <div className="py-10 px-6 flex flex-col items-center text-center">
-              <p className="text-sm font-medium text-[#18181B]">No transactions logged yet</p>
-              <p className="text-xs text-[#71717A] mt-1 mb-4">
-                Record your first income or expense entry to start your ledger.
-              </p>
-              <GlassButton
-                type="button"
-                material="tinted"
-                onClick={() => openTransactionModal(null)}
-                className="bg-ink text-white"
-              >
-                + Log Transaction
+            <div className="ledger-inset grid justify-items-start gap-3 py-6">
+              <p className="text-sm text-muted">No transactions logged yet.</p>
+              <GlassButton material="tinted" onClick={() => openTransactionModal(null)} className="bg-ink text-white">
+                Log Transaction
               </GlassButton>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                      Name
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                      Group
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                      Date
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A] text-right">
-                      Amount
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E4E7]">
-                  {recentTransactions.map((tx) => {
-                    const isIncome = tx.transactionType === 'INCOME';
-                    const dotColor = groupColorMap.get(tx.expenseGroupId) || '#71717A';
-                    return (
-                      <tr key={tx.id} className="hover:bg-[#FAFAFA] transition-colors duration-150">
-                        <td className="py-3 px-4 text-sm font-medium text-[#18181B]">
-                          <div>{tx.name}</div>
-                          {tx.description && (
-                            <div className="text-xs font-normal text-[#71717A] truncate max-w-[220px]">
-                              {tx.description}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-xs font-medium text-[#18181B] whitespace-nowrap">
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: dotColor }}
-                            />
-                            {tx.expenseGroupName}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-xs tabular-nums text-[#71717A] whitespace-nowrap">
-                          {formatIsoDate(tx.createdAt)}
-                        </td>
-                        <td
-                          className={`py-3 px-4 text-sm font-medium tabular-nums text-right whitespace-nowrap ${
-                            isIncome ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                          }`}
-                        >
-                          {formatAmount(tx.amount, currency, {
-                            signed: true,
-                            positive: isIncome,
-                          })}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ul className="divide-y divide-border">
+              {recentTransactions.map((tx) => {
+                const isIncome = tx.transactionType === 'INCOME';
+                return (
+                  <li key={tx.id} className="ledger-inset grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5 hover:bg-canvas">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold [overflow-wrap:anywhere]">{tx.name}</p>
+                      {tx.description && <p className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{tx.description}</p>}
+                      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted">
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: groupColorMap.get(tx.expenseGroupId) || '#71717A' }} />
+                          <span className="[overflow-wrap:anywhere]">{tx.expenseGroupName}</span>
+                        </span>
+                        <span className="tabular-nums">{formatShortDate(tx.createdAt)}</span>
+                      </div>
+                    </div>
+                    <span className={`text-right text-sm font-semibold tabular-nums ${isIncome ? 'text-income' : 'text-expense'}`}>
+                      {formatAmount(tx.amount, currency, { signed: true, positive: isIncome })}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
+        </section>
 
-        {/* Pending Credits */}
-        <div
-          className="min-w-0 lg:col-span-5 bg-white border border-[#E4E4E7] rounded-3xl overflow-hidden animate-fade-in-up"
-          style={{ animationDelay: '220ms' }}
-        >
-          <div className="px-4 py-3 sm:px-5 border-b border-[#E4E4E7] flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[#18181B]">Pending Credits</h2>
-            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-white text-ink">
+        <section aria-labelledby="pending-credits" className="ledger-panel overflow-hidden animate-fade-in-up">
+          <div className="ledger-panel-heading">
+            <h2 id="pending-credits" className="font-semibold">Pending credits</h2>
+            <GlassButton asChild size="sm" material="tinted" className="shrink-0 border border-border bg-surface text-ink">
               <Link to="/credits">Manage</Link>
             </GlassButton>
           </div>
 
           {pendingCredits.length === 0 ? (
-            <div className="py-10 px-6 flex flex-col items-center text-center">
-              <p className="text-sm font-medium text-[#18181B]">All settled up</p>
-              <p className="text-xs text-[#71717A] mt-1 mb-4">
-                No pending credits or open splits right now.
-              </p>
-              <GlassButton
-                type="button"
-                material="tinted"
-                onClick={() => openCreditModal(null)}
-                className="border border-border bg-white text-ink"
-              >
-                + Add Credit
+            <div className="ledger-inset grid justify-items-start gap-3 py-6">
+              <p className="text-sm text-muted">No pending credits or open splits.</p>
+              <GlassButton material="tinted" onClick={() => openCreditModal(null)} className="border border-border bg-surface text-ink">
+                Add Credit
               </GlassButton>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E4E4E7] bg-[#FAFAFA]">
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                      Person
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                      Direction
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A] text-right">
-                      Amount
-                    </th>
-                    <th className="py-2.5 px-4 text-xs font-semibold uppercase tracking-wider text-[#71717A] text-right">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E4E7]">
-                  {pendingCredits.map((credit) => {
-                    const isReceive = credit.creditType === 'TORECIVE';
-                    return (
-                      <tr
-                        key={credit.id}
-                        className="hover:bg-[#FAFAFA] transition-colors duration-150"
+            <ul className="divide-y divide-border">
+              {pendingCredits.map((credit) => {
+                const isReceive = credit.creditType === 'TORECIVE';
+                const tone = isReceive ? 'text-income' : 'text-expense';
+                return (
+                  <li key={credit.id} className="ledger-inset grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-3.5 hover:bg-canvas">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold [overflow-wrap:anywhere]">{credit.personName}</p>
+                      {credit.description && <p className="mt-1 text-xs text-muted [overflow-wrap:anywhere]">{credit.description}</p>}
+                      <p className={`mt-1.5 text-xs font-medium ${tone}`}>{isReceive ? 'To receive' : 'To pay'}</p>
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className={`text-sm font-semibold tabular-nums ${tone}`}>{formatAmount(credit.amount, currency)}</span>
+                      <GlassButton
+                        size="sm"
+                        material="tinted"
+                        disabled={settlingId === credit.id}
+                        onClick={() => handleSettle(credit.id)}
+                        className="border border-border bg-surface text-ink"
                       >
-                        <td className="py-3 px-4">
-                          <div className="text-sm font-medium text-[#18181B]">
-                            {credit.personName}
-                          </div>
-                          {credit.description && (
-                            <div className="text-xs text-[#71717A] truncate max-w-[140px]">
-                              {credit.description}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span
-                            className={`text-[11px] font-semibold tracking-wider uppercase ${
-                              isReceive ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                            }`}
-                          >
-                            {isReceive ? 'TO RECEIVE' : 'TO PAY'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-sm font-medium tabular-nums text-[#18181B] text-right whitespace-nowrap">
-                          {formatAmount(credit.amount, currency)}
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <GlassButton
-                            type="button"
-                            size="sm"
-                            material="tinted"
-                            disabled={settlingId === credit.id}
-                            onClick={() => handleSettle(credit.id)}
-                            className="border border-border bg-white text-ink"
-                          >
-                            {settlingId === credit.id ? 'Settling…' : 'Settle'}
-                          </GlassButton>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        {settlingId === credit.id ? 'Settling…' : 'Settle'}
+                      </GlassButton>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

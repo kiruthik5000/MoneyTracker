@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Check, Folder, Pencil, Tag, Trash2, User, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
-import { LedgerInput } from '@/components/LedgerFields';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import { LedgerInput, LedgerSelect } from '@/components/LedgerFields';
 import { useLedger } from '../context/LedgerContext';
 import { expenseGroupsApi, expenseTypesApi, peopleApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
@@ -25,22 +24,11 @@ function GroupColorSelect({ value, onValueChange }: {
     : [...GROUP_COLOR_SWATCHES, { label: 'Custom', hex: value }];
 
   return (
-    <GlassSelect
-      label="Group color"
-      className="w-full"
+    <LedgerSelect
+      label={<span className="inline-flex items-center gap-2">Group color <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: value }} /></span>}
       value={value}
-      onValueChange={(color) => {
-        if (color) onValueChange(color);
-      }}
-      options={swatches.map(({ hex, label }) => ({
-        value: hex,
-        label: (
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: hex }} />
-            {label}
-          </span>
-        ),
-      }))}
+      onValueChange={onValueChange}
+      options={swatches.map(({ hex, label }) => ({ value: hex, label }))}
     />
   );
 }
@@ -211,13 +199,7 @@ export function CategoriesPeoplePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sm text-[#71717A]">
-          Organize your expense groups, transaction tags, and contacts for credits and splits.
-        </p>
-      </div>
-
+    <div className="ledger-stack">
       {pageError && (
         <div
           role="alert"
@@ -228,16 +210,16 @@ export function CategoriesPeoplePage() {
       )}
 
       {/* 3-Column Management Panels */}
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-6">
         {/* Panel 1: Expense Groups */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
+          className="ledger-panel ledger-inset flex min-w-0 animate-fade-in-up flex-col gap-4 py-4 sm:py-5 md:col-span-2 xl:col-span-1"
           style={{ animationDelay: '40ms' }}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Folder className="w-[18px] h-[18px] text-[#71717A]" />
-              <h2 className="text-sm font-semibold text-[#18181B]">Expense Groups</h2>
+              <h2 className="font-semibold">Expense Groups</h2>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-xs font-medium text-[#71717A] tabular-nums">
               {expenseGroups.length}
@@ -358,13 +340,13 @@ export function CategoriesPeoplePage() {
 
         {/* Panel 2: Expense Types (Tags) */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
+          className="ledger-panel ledger-inset flex min-w-0 animate-fade-in-up flex-col gap-4 py-4 sm:py-5"
           style={{ animationDelay: '100ms' }}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <Tag className="w-[18px] h-[18px] text-[#71717A]" />
-              <h2 className="text-sm font-semibold text-[#18181B]">Expense Types (Tags)</h2>
+              <h2 className="font-semibold">Expense Tags</h2>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-xs font-medium text-[#71717A] tabular-nums">
               {expenseTypes.length}
@@ -474,13 +456,13 @@ export function CategoriesPeoplePage() {
 
         {/* Panel 3: People */}
         <section
-          className="animate-fade-in-up bg-white border border-[#E4E4E7] rounded-3xl p-4 sm:p-6 flex min-w-0 flex-col gap-5"
+          className="ledger-panel ledger-inset flex min-w-0 animate-fade-in-up flex-col gap-4 py-4 sm:py-5"
           style={{ animationDelay: '160ms' }}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <User className="w-[18px] h-[18px] text-[#71717A]" />
-              <h2 className="text-sm font-semibold text-[#18181B]">People</h2>
+              <h2 className="font-semibold">People</h2>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#E4E4E7] text-xs font-medium text-[#71717A] tabular-nums">
               {people.length}

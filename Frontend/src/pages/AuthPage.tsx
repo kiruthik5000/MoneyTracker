@@ -61,9 +61,9 @@ export function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas p-4 text-ink sm:p-6">
-      <section className="w-full max-w-[420px] animate-fade-in-up rounded-3xl border border-border bg-surface p-6 sm:p-8">
-        <h1 className="mb-6 text-center text-xl font-bold tracking-tight">MoneyTracker</h1>
+    <main className="grid min-h-dvh place-items-center bg-canvas px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink sm:px-6">
+      <section className="ledger-panel w-full max-w-[420px] animate-fade-in-up p-5 sm:p-8">
+        <h1 className="mb-5 text-2xl font-bold tracking-tight">MoneyTracker</h1>
         <GlassTabs
           aria-label="Authentication mode"
           options={AUTH_MODES}
@@ -72,20 +72,21 @@ export function AuthPage() {
             setMode(next);
             setError(null);
           }}
-          className="mb-6 w-full [&_button]:flex-1"
+          size="lg"
+          className="mb-5 w-full [&_button]:flex-1"
         />
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {mode === 'register' && (
             <div className="space-y-1.5">
               <label htmlFor="auth-name" className="block text-sm font-medium">Full Name</label>
-              <LedgerInput id="auth-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+              <LedgerInput id="auth-name" size="lg" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
           )}
 
           <div className="space-y-1.5">
             <label htmlFor="auth-email" className="block text-sm font-medium">Email</label>
-            <LedgerInput id="auth-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <LedgerInput id="auth-email" size="lg" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
 
           <div className="space-y-1.5">
@@ -93,6 +94,7 @@ export function AuthPage() {
             <div className="flex items-center gap-2">
               <LedgerInput
                 id="auth-password"
+                size="lg"
                 className="min-w-0 flex-1"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -101,8 +103,9 @@ export function AuthPage() {
                 required
               />
               <GlassButton
+                size="lg"
                 material="tinted"
-                className="w-10 shrink-0 border border-border bg-white !px-0 text-ink"
+                className="w-12 shrink-0 border border-border bg-white !px-0 text-ink"
                 icon={showPassword ? <EyeOff /> : <Eye />}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((visible) => !visible)}
@@ -113,6 +116,7 @@ export function AuthPage() {
           {mode === 'register' && (
             <LedgerSelect
               label="Default Currency"
+              size="lg"
               value={defaultCurrency}
               onValueChange={setDefaultCurrency}
               options={SUPPORTED_CURRENCIES.map(({ code, label }) => ({ value: code, label }))}

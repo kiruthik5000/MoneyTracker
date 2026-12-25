@@ -1,0 +1,28 @@
+services:
+  backend:
+    image: kiruthikvairavel/moneytracker-backend:v4
+    container_name: backend
+    env_file:
+      - backend.env
+    ports:
+      - "8080:8080"
+    networks:
+      - moneyTracker-network
+    restart: unless-stopped
+
+  frontend:
+    image: kiruthikvairavel/monetracker-frontend:v4
+    container_name: frontend
+    env_file:
+      - frontend.env
+    ports:
+      - "80:80"
+    networks:
+      - moneyTracker-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  moneyTracker-network:
+    driver: bridge

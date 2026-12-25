@@ -79,7 +79,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Unable to reach MoneyTracker server at http://localhost:8080.');
+    throw new ApiError(0, `Unable to reach MoneyTracker server at ${API_URL}.`);
   }
 
   if (response.status === 204) {

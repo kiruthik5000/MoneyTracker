@@ -1,5 +1,6 @@
 ﻿import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../api/client';
 import { SUPPORTED_CURRENCIES } from '../constants/colors';
@@ -16,6 +17,7 @@ const AUTH_MODES = [
 
 export function AuthPage() {
   const { login, register } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,6 +55,7 @@ export function AuthPage() {
       } else {
         await register({ name: trimmedName, email: trimmedEmail, password, defaultCurrency });
       }
+      navigate('/', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, mode === 'login' ? 'Invalid email or password.' : 'Unable to create account.'));
     } finally {

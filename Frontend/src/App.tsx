@@ -31,6 +31,7 @@ function AppRoutes() {
   return (
     <AppLayout>
       <Routes>
+        <Route path="/auth" element={<Navigate to="/" replace />} />
         <Route path="/" element={<OverviewPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />

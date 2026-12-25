@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: kiruthikvairavel/monetracker-frontend:v4
+    image: kiruthikvairavel/monetracker-frontend:v5
     container_name: frontend
     env_file:
       - frontend.env
